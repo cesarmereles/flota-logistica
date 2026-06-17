@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Service · Flota</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0e17;color:#f1f5f9;font-family:'Barlow',sans-serif;min-height:100vh}
+input,select,textarea{background:#1a2234;color:#f1f5f9;border:1px solid #1f2d45;border-radius:8px;padding:8px 12px;width:100%;font-size:14px;outline:none;font-family:'Barlow',sans-serif}
+input:focus,select:focus,textarea:focus{border-color:#22c55e}
+select option{background:#1a2234}
+label{font-size:12px;color:#64748b;display:block;margin-bottom:4px;margin-top:8px;font-weight:500}
+.badge-rojo{background:#ef4444;color:#fff;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
+.badge-amarillo{background:#f59e0b;color:#000;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
+.badge-verde{background:#22c55e;color:#000;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
+.badge-gris{background:#475569;color:#fff;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
+.badge-azul{background:#3b82f6;color:#fff;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
+.tab{padding:8px 20px;border-radius:8px;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:1px solid #1f2d45;background:#1a2234;color:#64748b;transition:all .2s}
+.tab.active{background:#22c55e;color:#000;border-color:#22c55e}
+.btn-grn{background:#22c55e;color:#000;border:none;border-radius:8px;padding:10px 22px;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+.btn-grn:hover{opacity:.85}
+.btn-sec{background:#1a2234;color:#f1f5f9;border:1px solid #1f2d45;border-radius:8px;padding:10px 22px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#1a2234;color:#64748b;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:10px 12px;text-align:left;white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #1f2d45;vertical-align:middle}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-box{background:#111827;border:1px solid #1f2d45;border-radius:16px;padding:28px;width:100%;max-width:600px;max-height:92vh;overflow-y:auto}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:#1e293b}::-webkit-scrollbar-thumb{background:#22c55e;border-radius:3px}
+</style>
+</head>
+<body>
+
+<div style="max-width:1300px;margin:0 auto;padding:24px 16px">
+  <a href="menu.html" style="color:#64748b;text-decoration:none;font-size:13px;display:inline-block;margin-bottom:8px">← Menú principal</a>
+  <h1 style="font-family:'Barlow Condensed',sans-serif;font-size:42px;font-weight:800;text-transform:uppercase;color:#22c55e">🔧 Service</h1>
+  <p id="subtitulo" style="color:#64748b;font-size:14px;margin-top:4px">Cargando...</p>
+
+  <div id="alertas" style="display:none;margin:16px 0;padding:14px;border-radius:10px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3)">
+    <span style="color:#f87171;font-weight:700;font-size:13px">⚠ SERVICE PRÓXIMO: </span>
+    <span id="alertas-txt" style="color:#fca5a5;font-size:13px"></span>
+  </div>
+
+  <div style="display:flex;gap:8px;margin:20px 0">
+    <button class="tab active" id="tab-v" onclick="showTab('vehiculos')">🚛 Vehículos</button>
+    <button class="tab" id="tab-s" onclick="showTab('services')">🔧 Historial de Services</button>
+  </div>
+
+  <!-- VEHICULOS -->
+  <div id="panel-vehiculos">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
+      <button class="btn-grn" onclick="abrirModalV()">+ Agregar Vehículo</button>
+    </div>
+    <div id="loading-v" style="text-align:center;padding:48px;color:#64748b">Cargando...</div>
+    <div id="grid-v" style="display:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px"></div>
+  </div>
+
+  <!-- SERVICES -->
+  <div id="panel-services" style="display:none">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;justify-content:space-between;align-items:center">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="fil-patente" onchange="render()" style="width:auto;min-width:180px">
+          <option value="">Todos los vehículos</option>
+        </select>
+        <select id="fil-tipo" onchange="render()" style="width:auto;min-width:140px">
+          <option value="">Todos los tipos</option>
+          <option>Service</option><option>Reparación</option><option>Preventivo</option>
+          <option>Correctivo</option><option>Neumáticos</option><option>Frenos</option>
+          <option>Eléctrico</option><option>Otro</option>
+        </select>
+      </div>
+      <button class="btn-grn" onclick="abrirModalS()">+ Registrar Service</button>
+    </div>
+    <div id="loading-s" style="text-align:center;padding:48px;color:#64748b">Cargando...</div>
+    <div style="background:#111827;border:1px solid #1f2d45;border-radius:12px;overflow:hidden;overflow-x:auto;display:none" id="wrap-s">
+      <table>
+        <thead><tr>
+          <th>Fecha</th><th>Patente</th><th>KM</th><th>Tipo</th><th>Detalle</th>
+          <th>Taller</th><th>Costo</th><th>Próx. KM</th><th>Próx. Fecha</th><th>Acciones</th>
+        </tr></thead>
+        <tbody id="tbody-s"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Vehículo -->
+<div class="modal-bg" id="modal-v" style="display:none">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h2 id="titulo-v" style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;text-transform:uppercase;color:#22c55e">Nuevo Vehículo</h2>
+      <button onclick="cerrarV()" style="background:none;border:none;color:#64748b;font-size:28px;cursor:pointer">×</button>
+    </div>
+    <div id="err-v" style="display:none;background:rgba(239,68,68,.15);color:#f87171;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px"></div>
+    <div class="g2">
+      <div><label>Patente *</label><input id="vf-patente" placeholder="AF467DO"></div>
+      <div><label>Marca</label><input id="vf-marca" placeholder="Mercedes"></div>
+      <div><label>Modelo</label><input id="vf-modelo" placeholder="Sprinter"></div>
+      <div><label>Año</label><input type="number" id="vf-anio" placeholder="2020"></div>
+      <div><label>Color</label><input id="vf-color" placeholder="Blanco"></div>
+      <div><label>N° Chasis</label><input id="vf-chasis"></div>
+      <div><label>N° Motor</label><input id="vf-motor"></div>
+      <div><label>Fecha Compra</label><input type="date" id="vf-compra"></div>
+      <div><label>KM Actual</label><input type="number" id="vf-km" placeholder="0"></div>
+      <div><label>Próx. Service KM</label><input type="number" id="vf-proxkm" placeholder="0"></div>
+    </div>
+    <div style="margin-top:10px"><label>Observaciones</label><textarea id="vf-obs" rows="2" style="resize:none"></textarea></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
+      <button class="btn-sec" onclick="cerrarV()">Cancelar</button>
+      <button class="btn-grn" onclick="guardarV()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Service -->
+<div class="modal-bg" id="modal-s" style="display:none">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h2 id="titulo-s" style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;text-transform:uppercase;color:#22c55e">Nuevo Service</h2>
+      <button onclick="cerrarS()" style="background:none;border:none;color:#64748b;font-size:28px;cursor:pointer">×</button>
+    </div>
+    <div id="err-s" style="display:none;background:rgba(239,68,68,.15);color:#f87171;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px"></div>
+    <div class="g2">
+      <div><label>Patente *</label><select id="sf-patente"><option value="">Seleccionar...</option></select></div>
+      <div><label>Fecha *</label><input type="date" id="sf-fecha"></div>
+      <div><label>Kilometraje</label><input type="number" id="sf-km" placeholder="0"></div>
+      <div><label>Tipo</label>
+        <select id="sf-tipo">
+          <option>Service</option><option>Reparación</option><option>Preventivo</option>
+          <option>Correctivo</option><option>Neumáticos</option><option>Frenos</option>
+          <option>Eléctrico</option><option>Otro</option>
+        </select>
+      </div>
+      <div><label>Taller / Mecánico</label><input id="sf-taller" placeholder="Nombre del taller"></div>
+      <div><label>Costo ($)</label><input type="number" id="sf-costo" placeholder="0"></div>
+      <div><label>Próximo Service KM</label><input type="number" id="sf-proxkm" placeholder="0"></div>
+      <div><label>Próxima Fecha</label><input type="date" id="sf-proxfecha"></div>
+    </div>
+    <div style="margin-top:10px"><label>Detalle del trabajo</label><textarea id="sf-detalle" rows="2" style="resize:none" placeholder="Descripción..."></textarea></div>
+    <div style="margin-top:10px"><label>Observaciones</label><textarea id="sf-obs" rows="2" style="resize:none"></textarea></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
+      <button class="btn-sec" onclick="cerrarS()">Cancelar</button>
+      <button class="btn-grn" onclick="guardarS()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GS_URL = 'https://script.google.com/macros/s/AKfycbzCEJXy1S4lnwHLnNuWfnIdajgxuJTcBk6EHkVx7EM-hYvsDqu2vTtU_etLC1XAFNhBYw/exec';
+let vehiculos=[], services=[], editV=null, editS=null;
+
+async function gs(p){
+  const r=await fetch(GS_URL+'?'+new URLSearchParams(p));
+  const j=await r.json(); if(!j.ok)throw new Error(j.error); return j.data;
+}
+
+function diasHasta(f){
+  if(!f)return null; const hoy=new Date(); hoy.setHours(0,0,0,0);
+  return Math.ceil((new Date(f.substring(0,10)+'T00:00:00')-hoy)/86400000);
+}
+function badgeKm(actual,prox){
+  if(!prox)return '<span class="badge-gris">Sin datos</span>';
+  const d=(parseInt(prox)||0)-(parseInt(actual)||0);
+  if(d<0)return '<span class="badge-rojo">Vencido '+Math.abs(d).toLocaleString()+' km</span>';
+  if(d<=500)return '<span class="badge-rojo">'+d.toLocaleString()+' km ⚠</span>';
+  if(d<=2000)return '<span class="badge-amarillo">'+d.toLocaleString()+' km</span>';
+  return '<span class="badge-verde">'+d.toLocaleString()+' km</span>';
+}
+function badgeFecha(f){
+  const d=diasHasta(f); if(d===null)return '<span class="badge-gris">Sin fecha</span>';
+  if(d<0)return '<span class="badge-rojo">Vencido '+Math.abs(d)+'d</span>';
+  if(d<=15)return '<span class="badge-rojo">'+d+'d ⚠</span>';
+  if(d<=30)return '<span class="badge-amarillo">'+d+'d</span>';
+  return '<span class="badge-verde">'+d+'d</span>';
+}
+
+async function cargar(){
+  try{
+    [vehiculos,services]=await Promise.all([
+      gs({action:'leer',tabla:'vehiculos_service'}),
+      gs({action:'leer',tabla:'services'})
+    ]);
+    vehiculos.sort((a,b)=>(a.patente||'').localeCompare(b.patente||''));
+    services.sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+    document.getElementById('subtitulo').textContent=vehiculos.length+' vehículos · '+services.length+' services registrados';
+    renderAlertas(); renderVehiculos(); render();
+    poblarSelectPatentes();
+  }catch(e){
+    document.getElementById('loading-v').textContent='Error al cargar: '+e.message;
+  }
+}
+
+function poblarSelectPatentes(){
+  const opts='<option value="">Todos los vehículos</option>'+vehiculos.map(v=>`<option value="${v.patente}">${v.patente} — ${v.marca||''} ${v.modelo||''}</option>`).join('');
+  document.getElementById('fil-patente').innerHTML=opts;
+  document.getElementById('sf-patente').innerHTML='<option value="">Seleccionar...</option>'+vehiculos.map(v=>`<option value="${v.patente}">${v.patente} — ${v.marca||''} ${v.modelo||''}</option>`).join('');
+}
+
+function renderAlertas(){
+  const al=vehiculos.filter(v=>v.proximo_service_km&&((parseInt(v.proximo_service_km)||0)-(parseInt(v.km_actual)||0))<=2000);
+  if(!al.length)return;
+  document.getElementById('alertas').style.display='block';
+  document.getElementById('alertas-txt').innerHTML=al.map(v=>`<span class="badge-rojo" style="margin-right:6px">${v.patente} — quedan ${((parseInt(v.proximo_service_km)||0)-(parseInt(v.km_actual)||0)).toLocaleString()} km</span>`).join('');
+}
+
+function renderVehiculos(){
+  const grid=document.getElementById('grid-v');
+  document.getElementById('loading-v').style.display='none';
+  grid.style.display='grid';
+  if(!vehiculos.length){ grid.innerHTML='<p style="color:#64748b;padding:40px;text-align:center">No hay vehículos registrados</p>'; return; }
+  grid.innerHTML=vehiculos.map(v=>{
+    const ultS=services.filter(s=>s.patente===v.patente).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+    return `<div style="background:#111827;border:1px solid #1f2d45;border-radius:12px;padding:20px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+        <div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:#22c55e">${v.patente}</div>
+          <div style="font-weight:600;color:#f1f5f9">${v.marca||''} ${v.modelo||''} ${v.anio?'('+v.anio+')':''}</div>
+          ${v.color?'<div style="color:#64748b;font-size:12px">'+v.color+'</div>':''}
+        </div>
+        <div>${badgeKm(v.km_actual,v.proximo_service_km)}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;margin-bottom:10px">
+        <div><span style="color:#475569">KM actual: </span><span style="color:#cbd5e1">${v.km_actual?parseInt(v.km_actual).toLocaleString()+' km':'—'}</span></div>
+        <div><span style="color:#475569">Próx. service: </span><span style="color:#cbd5e1">${v.proximo_service_km?parseInt(v.proximo_service_km).toLocaleString()+' km':'—'}</span></div>
+        ${v.n_chasis?'<div><span style="color:#475569">Chasis: </span><span style="color:#cbd5e1">'+v.n_chasis+'</span></div>':''}
+        ${v.n_motor?'<div><span style="color:#475569">Motor: </span><span style="color:#cbd5e1">'+v.n_motor+'</span></div>':''}
+      </div>
+      ${ultS?'<div style="font-size:12px;padding:8px;border-radius:8px;background:#0f172a;margin-bottom:10px"><span style="color:#475569">Último service: </span><span style="color:#94a3b8">'+ultS.fecha+' — '+ultS.tipo+(ultS.taller?' · '+ultS.taller:'')+'</span></div>':''}
+      <div style="display:flex;gap:6px">
+        <button onclick="abrirModalS('${v.patente}')" style="flex:1;background:#22c55e;color:#000;border:none;border-radius:8px;padding:6px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;cursor:pointer">+ Nuevo Service</button>
+        <button onclick="abrirEditV(${v.id})" style="background:rgba(59,130,246,.2);color:#60a5fa;border:1px solid rgba(59,130,246,.3);padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer">Editar</button>
+        <button onclick="eliminarV(${v.id})" style="background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.3);padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function render(){
+  const fp=document.getElementById('fil-patente').value;
+  const ft=document.getElementById('fil-tipo').value;
+  const f=services.filter(s=>(!fp||s.patente===fp)&&(!ft||s.tipo===ft));
+  document.getElementById('loading-s').style.display='none';
+  document.getElementById('wrap-s').style.display='block';
+  document.getElementById('tbody-s').innerHTML=f.length===0
+    ?'<tr><td colspan="10" style="text-align:center;padding:40px;color:#64748b">Sin services registrados</td></tr>'
+    :f.map((s,i)=>{
+      const v=vehiculos.find(x=>x.patente===s.patente);
+      return `<tr style="background:${i%2===0?'#111827':'#0f172a'};border-bottom:1px solid #1f2d45">
+        <td style="color:#94a3b8;white-space:nowrap">${s.fecha||''}</td>
+        <td style="font-weight:700;color:#22c55e;white-space:nowrap">${s.patente||''}</td>
+        <td style="color:#94a3b8">${s.km?parseInt(s.km).toLocaleString():'—'}</td>
+        <td><span class="badge-azul">${s.tipo||'—'}</span></td>
+        <td style="color:#94a3b8;max-width:200px;white-space:normal">${s.detalle||'—'}</td>
+        <td style="color:#94a3b8;white-space:nowrap">${s.taller||'—'}</td>
+        <td style="color:#94a3b8;white-space:nowrap">${s.costo?'$'+parseInt(s.costo).toLocaleString():'—'}</td>
+        <td>${s.proximo_service_km?badgeKm(v&&v.km_actual,s.proximo_service_km):'—'}</td>
+        <td>${s.proxima_fecha?badgeFecha(s.proxima_fecha):'—'}</td>
+        <td style="white-space:nowrap">
+          <button onclick="abrirEditS(${s.id})" style="background:rgba(59,130,246,.2);color:#60a5fa;border:1px solid rgba(59,130,246,.3);padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;margin-right:4px">Editar</button>
+          <button onclick="eliminarS(${s.id})" style="background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.3);padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer">✕</button>
+        </td>
+      </tr>`;
+    }).join('');
+}
+
+function showTab(t){
+  document.getElementById('panel-vehiculos').style.display=t==='vehiculos'?'block':'none';
+  document.getElementById('panel-services').style.display=t==='services'?'block':'none';
+  document.getElementById('tab-v').className='tab'+(t==='vehiculos'?' active':'');
+  document.getElementById('tab-s').className='tab'+(t==='services'?' active':'');
+}
+
+// Modal Vehículo
+function abrirModalV(){
+  editV=null; document.getElementById('titulo-v').textContent='Nuevo Vehículo';
+  ['patente','marca','modelo','anio','color','chasis','motor','obs'].forEach(k=>{const el=document.getElementById('vf-'+k);if(el)el.value='';});
+  document.getElementById('vf-compra').value='';
+  document.getElementById('vf-km').value='';
+  document.getElementById('vf-proxkm').value='';
+  document.getElementById('err-v').style.display='none';
+  document.getElementById('modal-v').style.display='flex';
+}
+function abrirEditV(id){
+  const v=vehiculos.find(x=>String(x.id)===String(id)); if(!v)return;
+  editV=id; document.getElementById('titulo-v').textContent='Editar Vehículo';
+  document.getElementById('vf-patente').value=v.patente||'';
+  document.getElementById('vf-marca').value=v.marca||'';
+  document.getElementById('vf-modelo').value=v.modelo||'';
+  document.getElementById('vf-anio').value=v.anio||'';
+  document.getElementById('vf-color').value=v.color||'';
+  document.getElementById('vf-chasis').value=v.n_chasis||'';
+  document.getElementById('vf-motor').value=v.n_motor||'';
+  document.getElementById('vf-compra').value=(v.fecha_compra||'').substring(0,10);
+  document.getElementById('vf-km').value=v.km_actual||'';
+  document.getElementById('vf-proxkm').value=v.proximo_service_km||'';
+  document.getElementById('vf-obs').value=v.observaciones||'';
+  document.getElementById('err-v').style.display='none';
+  document.getElementById('modal-v').style.display='flex';
+}
+function cerrarV(){ document.getElementById('modal-v').style.display='none'; }
+async function guardarV(){
+  const patente=document.getElementById('vf-patente').value.trim().toUpperCase();
+  if(!patente){ mErr('err-v','La patente es obligatoria'); return; }
+  const payload={patente,marca:document.getElementById('vf-marca').value.trim(),
+    modelo:document.getElementById('vf-modelo').value.trim(),
+    anio:document.getElementById('vf-anio').value||'',
+    color:document.getElementById('vf-color').value.trim(),
+    n_chasis:document.getElementById('vf-chasis').value.trim(),
+    n_motor:document.getElementById('vf-motor').value.trim(),
+    fecha_compra:document.getElementById('vf-compra').value||'',
+    km_actual:document.getElementById('vf-km').value||'',
+    proximo_service_km:document.getElementById('vf-proxkm').value||'',
+    observaciones:document.getElementById('vf-obs').value.trim()
+  };
+  try{
+    if(editV) await gs({action:'actualizar',tabla:'vehiculos_service',id:editV,datos:JSON.stringify(payload)});
+    else      await gs({action:'insertar',tabla:'vehiculos_service',datos:JSON.stringify(payload)});
+    cerrarV(); cargar();
+  }catch(e){ mErr('err-v','Error: '+e.message); }
+}
+async function eliminarV(id){
+  const v=vehiculos.find(x=>String(x.id)===String(id));
+  if(!confirm('¿Eliminar '+v?.patente+' y todos sus services?'))return;
+  try{
+    const ss=services.filter(s=>s.patente===v?.patente);
+    for(const s of ss) await gs({action:'eliminar',tabla:'services',id:s.id});
+    await gs({action:'eliminar',tabla:'vehiculos_service',id}); cargar();
+  }catch(e){ alert('Error: '+e.message); }
+}
+
+// Modal Service
+function abrirModalS(patente=''){
+  editS=null; document.getElementById('titulo-s').textContent='Nuevo Service';
+  document.getElementById('sf-patente').value=patente;
+  ['fecha','proxfecha'].forEach(k=>document.getElementById('sf-'+k).value='');
+  ['km','costo','proxkm'].forEach(k=>document.getElementById('sf-'+k).value='');
+  document.getElementById('sf-tipo').value='Service';
+  ['taller','detalle','obs'].forEach(k=>document.getElementById('sf-'+k).value='');
+  document.getElementById('err-s').style.display='none';
+  document.getElementById('modal-s').style.display='flex';
+}
+function abrirEditS(id){
+  const s=services.find(x=>String(x.id)===String(id)); if(!s)return;
+  editS=id; document.getElementById('titulo-s').textContent='Editar Service';
+  document.getElementById('sf-patente').value=s.patente||'';
+  document.getElementById('sf-fecha').value=(s.fecha||'').substring(0,10);
+  document.getElementById('sf-km').value=s.km||'';
+  document.getElementById('sf-tipo').value=s.tipo||'Service';
+  document.getElementById('sf-taller').value=s.taller||'';
+  document.getElementById('sf-costo').value=s.costo||'';
+  document.getElementById('sf-proxkm').value=s.proximo_service_km||'';
+  document.getElementById('sf-proxfecha').value=(s.proxima_fecha||'').substring(0,10);
+  document.getElementById('sf-detalle').value=s.detalle||'';
+  document.getElementById('sf-obs').value=s.observaciones||'';
+  document.getElementById('err-s').style.display='none';
+  document.getElementById('modal-s').style.display='flex';
+}
+function cerrarS(){ document.getElementById('modal-s').style.display='none'; }
+async function guardarS(){
+  const patente=document.getElementById('sf-patente').value;
+  const fecha=document.getElementById('sf-fecha').value;
+  if(!patente||!fecha){ mErr('err-s','Patente y fecha son obligatorias'); return; }
+  const km=document.getElementById('sf-km').value;
+  const proxkm=document.getElementById('sf-proxkm').value;
+  const payload={patente,fecha,km:km||'',
+    tipo:document.getElementById('sf-tipo').value,
+    taller:document.getElementById('sf-taller').value.trim(),
+    costo:document.getElementById('sf-costo').value||'',
+    proximo_service_km:proxkm||'',
+    proxima_fecha:document.getElementById('sf-proxfecha').value||'',
+    detalle:document.getElementById('sf-detalle').value.trim(),
+    observaciones:document.getElementById('sf-obs').value.trim()
+  };
+  try{
+    if(editS) await gs({action:'actualizar',tabla:'services',id:editS,datos:JSON.stringify(payload)});
+    else{
+      await gs({action:'insertar',tabla:'services',datos:JSON.stringify(payload)});
+      // Actualizar km actual del vehículo si el km ingresado es mayor
+      if(km){
+        const v=vehiculos.find(x=>x.patente===patente);
+        if(v&&parseInt(km)>(parseInt(v.km_actual)||0)){
+          const upd={km_actual:km};
+          if(proxkm)upd.proximo_service_km=proxkm;
+          await gs({action:'actualizar',tabla:'vehiculos_service',id:v.id,datos:JSON.stringify(upd)});
+        }
+      }
+    }
+    cerrarS(); cargar();
+  }catch(e){ mErr('err-s','Error: '+e.message); }
+}
+async function eliminarS(id){
+  if(!confirm('¿Eliminar este service?'))return;
+  try{ await gs({action:'eliminar',tabla:'services',id}); cargar(); }catch(e){ alert('Error: '+e.message); }
+}
+
+function mErr(elId,txt){ const el=document.getElementById(elId); el.textContent=txt; el.style.display='block'; }
+
+cargar();
+</script>
+</body>
+</html>

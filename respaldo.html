@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Respaldo de datos · Flota</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0a0e17;
+            --surface: #111827;
+            --surface2: #1a2234;
+            --border: #1f2d45;
+            --accent: #f59e0b;
+            --accent2: #3b82f6;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --text: #f1f5f9;
+            --muted: #64748b;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Barlow', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 20%, rgba(245,158,11,0.05) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 60% at 80% 80%, rgba(59,130,246,0.05) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 24px;
+            transition: color 0.2s;
+        }
+        .back:hover { color: var(--text); }
+
+        .header { text-align: center; margin-bottom: 32px; }
+
+        .header-badge {
+            display: inline-block;
+            background: rgba(245,158,11,0.12);
+            border: 1px solid rgba(245,158,11,0.3);
+            color: var(--accent);
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            padding: 5px 16px;
+            border-radius: 20px;
+            margin-bottom: 18px;
+        }
+
+        .header h1 {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: clamp(34px, 7vw, 52px);
+            font-weight: 800;
+            line-height: 0.95;
+            text-transform: uppercase;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            color: var(--muted);
+            font-size: 15px;
+            margin-top: 14px;
+            font-weight: 300;
+            line-height: 1.5;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            background: var(--accent);
+            border: none;
+            color: #000;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 16px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+        }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(245,158,11,0.25);
+        }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .spinner {
+            width: 18px; height: 18px;
+            border: 2.5px solid rgba(0,0,0,0.25);
+            border-top-color: #000;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .status-list {
+            list-style: none;
+            margin-top: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .status-list:empty { display: none; }
+
+        .status-item {
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 13px 18px;
+            font-size: 14px;
+        }
+        .status-item .label { font-weight: 500; }
+        .status-item .right {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .right.ok { color: var(--success); }
+        .right.err { color: var(--danger); }
+        .right.pending { color: var(--muted); }
+
+        .result {
+            margin-top: 24px;
+            padding: 18px;
+            border-radius: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+            display: none;
+        }
+        .result.show { display: block; }
+        .result.ok { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: #86efac; }
+        .result.err { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+
+        .note {
+            color: var(--muted);
+            font-size: 12.5px;
+            line-height: 1.6;
+            margin-top: 24px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="menu.html" class="back">← Volver al menú</a>
+
+        <div class="header">
+            <div class="header-badge">Copia de seguridad</div>
+            <h1>Respaldo de datos</h1>
+            <p>Descargá una copia completa de todas las tablas en un solo archivo ZIP.<br>Hacelo cada tanto para tener tus datos a salvo.</p>
+        </div>
+
+        <div class="card">
+            <button class="btn" id="btnBackup" onclick="hacerRespaldo()">
+                <span id="btnIcon">⬇</span>
+                <span id="btnText">Descargar respaldo completo</span>
+            </button>
+
+            <ul class="status-list" id="statusList"></ul>
+
+            <div class="result" id="result"></div>
+
+            <p class="note">Se descarga un archivo <strong>respaldo-flota-FECHA.zip</strong> con un CSV por cada tabla. Lo podés abrir con Excel y conviene guardarlo en Google Drive.</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script>
+        const SUPABASE_URL = 'https://lxiqofqikkxoyssdabrs.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_7qTJ-YugXFXcNahAuVg90g_zzEvICpU';
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Tablas a respaldar: [nombre en la base, etiqueta visible]
+        const TABLAS = [
+            ['registros',         'Cargas de combustible'],
+            ['vencimientos',      'Vencimientos / documentación'],
+            ['vehiculos_service', 'Vehículos (service)'],
+            ['services',          'Historial de services'],
+        ];
+
+        const $ = (id) => document.getElementById(id);
+
+        // Trae TODAS las filas de una tabla, paginando de a 1000 (límite de Supabase)
+        async function traerTodo(tabla) {
+            const pageSize = 1000;
+            let desde = 0;
+            let todo = [];
+            while (true) {
+                const { data, error } = await sb
+                    .from(tabla)
+                    .select('*')
+                    .range(desde, desde + pageSize - 1);
+                if (error) throw error;
+                todo = todo.concat(data || []);
+                if (!data || data.length < pageSize) break;
+                desde += pageSize;
+            }
+            return todo;
+        }
+
+        // Convierte un array de objetos a texto CSV (con escape correcto)
+        function aCSV(filas) {
+            if (!filas || filas.length === 0) return '';
+            const cols = new Set();
+            filas.forEach(f => Object.keys(f).forEach(k => cols.add(k)));
+            const columnas = Array.from(cols);
+
+            const esc = (v) => {
+                if (v === null || v === undefined) return '';
+                let s = (typeof v === 'object') ? JSON.stringify(v) : String(v);
+                if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+                return s;
+            };
+
+            const lineas = [columnas.join(',')];
+            filas.forEach(f => lineas.push(columnas.map(c => esc(f[c])).join(',')));
+            // \uFEFF (BOM) para que Excel respete los acentos (ñ, á, etc.)
+            return '\uFEFF' + lineas.join('\r\n');
+        }
+
+        function fechaHoy() {
+            const d = new Date();
+            const p = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+        }
+
+        function renderEstado(estados) {
+            $('statusList').innerHTML = estados.map(e => {
+                let cls = 'pending', txt = e.estado;
+                if (e.estado === 'ok')  { cls = 'ok';  txt = `${e.filas} filas ✓`; }
+                if (e.estado === 'err') { cls = 'err'; txt = 'error ✕'; }
+                if (e.estado === 'pendiente') txt = 'esperando…';
+                if (e.estado === 'cargando')  txt = 'descargando…';
+                return `<li class="status-item"><span class="label">${e.label}</span><span class="right ${cls}">${txt}</span></li>`;
+            }).join('');
+        }
+
+        async function hacerRespaldo() {
+            const btn = $('btnBackup');
+            const result = $('result');
+            result.className = 'result';
+            btn.disabled = true;
+            $('btnIcon').outerHTML = '<span class="spinner" id="btnIcon"></span>';
+            $('btnText').textContent = 'Generando respaldo…';
+
+            const estados = TABLAS.map(([t, label]) => ({ tabla: t, label, estado: 'pendiente', filas: 0 }));
+            renderEstado(estados);
+
+            const zip = new JSZip();
+            let totalFilas = 0;
+            let huboError = false;
+            const errores = [];
+
+            for (let i = 0; i < TABLAS.length; i++) {
+                const [tabla, label] = TABLAS[i];
+                estados[i].estado = 'cargando';
+                renderEstado(estados);
+                try {
+                    const filas = await traerTodo(tabla);
+                    zip.file(`${tabla}.csv`, aCSV(filas));
+                    estados[i].estado = 'ok';
+                    estados[i].filas = filas.length;
+                    totalFilas += filas.length;
+                } catch (e) {
+                    huboError = true;
+                    estados[i].estado = 'err';
+                    errores.push(`${label}: ${e.message || e}`);
+                    zip.file(`${tabla}_ERROR.txt`, `No se pudo respaldar esta tabla.\n${e.message || e}`);
+                }
+                renderEstado(estados);
+            }
+
+            try {
+                const nombre = `respaldo-flota-${fechaHoy()}.zip`;
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = nombre;
+                a.click();
+                URL.revokeObjectURL(url);
+
+                if (huboError) {
+                    result.className = 'result err show';
+                    result.innerHTML = `Respaldo descargado, pero con avisos:<br>${errores.join('<br>')}<br><br>El archivo <strong>${nombre}</strong> tiene lo que sí se pudo descargar (${totalFilas} filas en total).`;
+                } else {
+                    result.className = 'result ok show';
+                    result.innerHTML = `✓ Listo. Se descargó <strong>${nombre}</strong> con ${totalFilas} filas en total.<br>Guardalo en Google Drive y ya estás cubierto.`;
+                }
+            } catch (e) {
+                result.className = 'result err show';
+                result.innerHTML = `No se pudo generar el ZIP: ${e.message || e}`;
+            }
+
+            btn.disabled = false;
+            const sp = $('btnIcon');
+            if (sp) sp.outerHTML = '<span id="btnIcon">⬇</span>';
+            $('btnText').textContent = 'Descargar respaldo de nuevo';
+        }
+    </script>
+</body>
+</html>
