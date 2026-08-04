@@ -46,7 +46,7 @@ function cls(d) {
 }
 
 async function run() {
-    const r = await fetch(GS_URL + '?action=leer&tabla=Vencimientos');
+    const r = await fetch(GS_URL + '?action=leer&tabla=Vencimientos&_ts=' + Date.now(), { cache: 'no-store' });
     const j = await r.json();
     if (!j.ok) { document.getElementById('status').textContent = 'Error: ' + j.error; return; }
     const datos = j.data;
