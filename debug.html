@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Debug Vencimientos</title>
+<style>
+body{background:#0a0e17;color:#f1f5f9;font-family:monospace;padding:20px;font-size:13px}
+h1{font-family:sans-serif;color:#f59e0b;margin-bottom:4px}
+.resumen{background:#111827;border:1px solid #1f2d45;border-radius:10px;padding:16px;margin:16px 0;display:flex;gap:24px}
+.resumen b{font-size:24px;display:block}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th{background:#1a2234;padding:8px;text-align:left;font-size:11px;color:#94a3b8;white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid #1f2d45;white-space:nowrap}
+.neg{color:#ef4444;font-weight:bold}
+.warn{color:#f59e0b}
+.ok{color:#22c55e}
+.null{color:#475569}
+tr.row-vencido{background:rgba(239,68,68,.1)}
+tr.row-porvencer{background:rgba(245,158,11,.08)}
+</style>
+</head>
+<body>
+<h1>🔍 Debug — Vencimientos</h1>
+<p id="status" style="color:#64748b">Cargando datos crudos desde Google Sheets...</p>
+<div class="resumen" id="resumen" style="display:none"></div>
+<div style="overflow-x:auto"><table id="tabla" style="display:none">
+  <thead><tr id="head"></tr></thead>
+  <tbody id="body"></tbody>
+</table></div>
+
+<script>
+const GS_URL = 'https://script.google.com/macros/s/AKfycbzCEJXy1S4lnwHLnNuWfnIdajgxuJTcBk6EHkVx7EM-hYvsDqu2vTtU_etLC1XAFNhBYw/exec';
+const DOCS = ['bromatologia_prox','rto_prox','manipulacion_prox','habilitacion_prox','seguro_prox','carnet_venc'];
+
+function diasHasta(f) {
+    if (!f) return null;
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    const s = String(f).substring(0,10);
+    return Math.ceil((new Date(s+'T00:00:00') - hoy) / 86400000);
+}
+function cls(d) {
+    if (d === null) return 'null';
+    if (d < 0) return 'neg';
+    if (d <= 30) return 'warn';
+    return 'ok';
+}
+
+async function run() {
+    const r = await fetch(GS_URL + '?action=leer&tabla=Vencimientos');
+    const j = await r.json();
+    if (!j.ok) { document.getElementById('status').textContent = 'Error: ' + j.error; return; }
+    const datos = j.data;
+
+    let vencidos = 0, porVencer = 0, ok = 0;
+    const filas = datos.map(v => {
+        const diffs = {};
+        DOCS.forEach(d => diffs[d] = diasHasta(v[d]));
+        const vals = Object.values(diffs).filter(x => x !== null);
+        const tieneVencido = vals.some(d => d < 0);
+        const tienePorVencer = vals.some(d => d >= 0 && d <= 30);
+        let cat = 'OK';
+        if (tieneVencido) { cat = 'VENCIDO'; vencidos++; }
+        else if (tienePorVencer) { cat = 'POR VENCER'; porVencer++; }
+        else ok++;
+        return { v, diffs, cat };
+    });
+
+    document.getElementById('resumen').style.display = 'flex';
+    document.getElementById('resumen').innerHTML = `
+        <div><b class="neg">${vencidos}</b>Vencidos</div>
+        <div><b class="warn">${porVencer}</b>Por vencer</div>
+        <div><b class="ok">${ok}</b>OK</div>
+        <div><b>${datos.length}</b>Total filas</div>
+    `;
+
+    document.getElementById('head').innerHTML =
+        '<th>#</th><th>id</th><th>patente</th><th>categoría</th>' +
+        DOCS.map(d => `<th>${d}<br><span style="color:#475569">(raw → días)</span></th>`).join('');
+
+    document.getElementById('body').innerHTML = filas.map((f,i) => {
+        const rowCls = f.cat === 'VENCIDO' ? 'row-vencido' : f.cat === 'POR VENCER' ? 'row-porvencer' : '';
+        const catColor = f.cat === 'VENCIDO' ? 'neg' : f.cat === 'POR VENCER' ? 'warn' : 'ok';
+        return `<tr class="${rowCls}">
+            <td>${i+1}</td>
+            <td>${f.v.id ?? '<span class="null">—</span>'}</td>
+            <td><b>${f.v.patente ?? '<span class="null">—</span>'}</b></td>
+            <td class="${catColor}"><b>${f.cat}</b></td>
+            ${DOCS.map(d => {
+                const raw = f.v[d];
+                const dias = f.diffs[d];
+                const c = cls(dias);
+                return `<td class="${c}">${raw ? String(raw).substring(0,10) : '<span class="null">vacío</span>'} → ${dias===null?'<span class="null">null</span>':dias+'d'}</td>`;
+            }).join('')}
+        </tr>`;
+    }).join('');
+
+    document.getElementById('status').textContent = 'Datos crudos de ' + datos.length + ' filas — actualizado recién ahora, sin caché.';
+    document.getElementById('tabla').style.display = 'table';
+}
+run();
+</script>
+</body>
+</html>
