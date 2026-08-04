@@ -1,1 +1,326 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Combustible · Flota</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.2/dist/chart.umd.min.js"></script>
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        :root{--bg:#0a0e17;--surface:#111827;--surface2:#1a2234;--border:#1f2d45;--accent:#f59e0b;--blue:#3b82f6;--danger:#ef4444;--success:#22c55e;--text:#f1f5f9;--muted:#64748b}
+        body{background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;min-height:100vh;padding:24px 16px}
+        h1{font-family:'Barlow Condensed',sans-serif;font-size:42px;font-weight:800;text-transform:uppercase;color:var(--blue)}
+        a.back{color:var(--muted);text-decoration:none;font-size:13px;display:inline-block;margin-bottom:8px}
+        a.back:hover{color:var(--text)}
+        .tabs{display:flex;gap:8px;margin:20px 0}
+        .tab{padding:8px 20px;border-radius:8px;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:none;background:var(--surface2);color:var(--muted);transition:all .2s}
+        .tab.active{background:var(--blue);color:#fff}
+        .panel{display:none}.panel.active{display:block}
+        .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+        .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px}
+        .card-val{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:700}
+        .card-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+        .grid2{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-bottom:24px}
+        @media(max-width:700px){.grid2{grid-template-columns:1fr}}
+        .box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+        .box h2{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;text-transform:uppercase;margin-bottom:16px}
+        label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px;margin-top:10px;font-weight:500}
+        input{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 12px;width:100%;font-size:14px;outline:none;font-family:'Barlow',sans-serif}
+        input:focus{border-color:var(--blue)}
+        .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .km-calc{background:var(--surface2);border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+        .km-val{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;color:var(--success)}
+        .btn{display:block;width:100%;margin-top:12px;padding:10px;border:none;border-radius:8px;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:opacity .2s}
+        .btn-blue{background:var(--blue);color:#fff}.btn-blue:hover{opacity:.85}
+        .btn-green{background:var(--success);color:#000;padding:8px 14px;width:auto;display:inline-block;font-size:13px}
+        .msg{padding:10px 14px;border-radius:8px;font-size:13px;margin-top:10px;display:none}
+        .msg.ok{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
+        .msg.err{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+        table{width:100%;border-collapse:collapse;font-size:13px}
+        th{background:var(--surface2);color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:10px 12px;text-align:left;white-space:nowrap}
+        td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+        tr:hover td{background:rgba(255,255,255,.02)}
+        .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:flex-end}
+        .filters input{width:auto}
+        .del{background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.3);padding:3px 10px;border-radius:6px;font-size:11px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700}
+        .del:hover{background:rgba(239,68,68,.4)}
+        .loading{text-align:center;padding:40px;color:var(--muted)}
+        .chart-wrap{position:relative;height:220px}
+    </style>
+</head>
+<body>
+<div style="max-width:1100px;margin:0 auto">
+    <a href="menu.html" class="back">← Menú principal</a>
+    <h1>⛽ Combustible</h1>
+    <p style="color:var(--muted);font-size:14px;margin-top:4px">Registro de combustible y kilómetros · Google Sheets</p>
+
+    <div class="tabs">
+        <button class="tab active" onclick="showTab('registro')">📝 Registro</button>
+        <button class="tab" onclick="showTab('dashboard')">📊 Dashboard</button>
+    </div>
+
+    <!-- REGISTRO -->
+    <div id="panel-registro" class="panel active">
+        <div class="cards" id="cards-reg">
+            <div class="card"><div class="card-val" id="c-total">—</div><div class="card-lbl">Total Registros</div></div>
+            <div class="card"><div class="card-val" style="color:var(--accent)" id="c-litros">—</div><div class="card-lbl">Total Litros</div></div>
+            <div class="card"><div class="card-val" style="color:var(--success)" id="c-km">—</div><div class="card-lbl">Total Km</div></div>
+            <div class="card"><div class="card-val" style="color:var(--blue)" id="c-rend">—</div><div class="card-lbl">Rendimiento Prom.</div></div>
+        </div>
+
+        <div class="grid2">
+            <!-- Formulario -->
+            <div class="box">
+                <h2>➕ Nuevo Registro</h2>
+                <div id="msg-form" class="msg"></div>
+                <label>Número de Camión</label>
+                <input id="f-camion" placeholder="Ej: AE841IQ">
+                <label>Fecha</label>
+                <input type="date" id="f-fecha">
+                <label>Litros Cargados</label>
+                <input type="number" id="f-litros" min="0.1" step="0.1" placeholder="0.0">
+                <div class="row2">
+                    <div><label>Km Inicial</label><input type="number" id="f-kmi" min="0" placeholder="0"></div>
+                    <div><label>Km Final</label><input type="number" id="f-kmf" min="0" placeholder="0"></div>
+                </div>
+                <div class="km-calc">
+                    <span style="font-size:13px;color:var(--muted)">Km Recorridos</span>
+                    <span class="km-val" id="km-calc">0 km</span>
+                </div>
+                <button class="btn btn-blue" onclick="guardar()">Guardar Registro</button>
+            </div>
+
+            <!-- Resumen por camión -->
+            <div class="box">
+                <h2>📊 Resumen por Camión</h2>
+                <div class="loading" id="loading-res">Cargando...</div>
+                <div style="overflow-x:auto;display:none" id="wrap-res">
+                    <table>
+                        <thead><tr><th>Camión</th><th>Litros</th><th>Km</th><th>Rendimiento</th><th>Registros</th></tr></thead>
+                        <tbody id="tbody-res"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Historial -->
+        <div class="box">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+                <h2 style="margin:0">📋 Historial</h2>
+                <button class="btn btn-green" onclick="exportarCSV()">📥 Exportar CSV</button>
+            </div>
+            <div class="filters">
+                <div><label style="margin-top:0">Camión</label><input id="fil-camion" placeholder="Filtrar..." oninput="renderTabla()" style="width:140px"></div>
+                <div><label style="margin-top:0">Desde</label><input type="date" id="fil-desde" oninput="renderTabla()"></div>
+                <div><label style="margin-top:0">Hasta</label><input type="date" id="fil-hasta" oninput="renderTabla()"></div>
+            </div>
+            <div class="loading" id="loading-tab">Cargando...</div>
+            <div style="overflow-x:auto;display:none" id="wrap-tab">
+                <table>
+                    <thead><tr><th>Camión</th><th>Fecha</th><th>Litros</th><th>Km</th><th>Rendimiento</th><th></th></tr></thead>
+                    <tbody id="tbody-tab"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="panel-dashboard" class="panel">
+        <div id="dash-filtros" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;align-items:center">
+            <span style="color:var(--muted);font-size:13px">Ver:</span>
+        </div>
+        <div class="cards" id="cards-dash">
+            <div class="card"><div class="card-val" id="d-reg">—</div><div class="card-lbl">Registros</div></div>
+            <div class="card"><div class="card-val" style="color:var(--accent)" id="d-lit">—</div><div class="card-lbl">Total Litros</div></div>
+            <div class="card"><div class="card-val" style="color:var(--success)" id="d-km">—</div><div class="card-lbl">Total Km</div></div>
+            <div class="card"><div class="card-val" style="color:var(--blue)" id="d-rend">—</div><div class="card-lbl">Rendimiento</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="box"><h2>📈 Km por Fecha</h2><div class="chart-wrap"><canvas id="chartKm"></canvas></div></div>
+            <div class="box"><h2>⛽ Litros</h2><div class="chart-wrap"><canvas id="chartLit"></canvas></div></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const GS_URL = 'https://script.google.com/macros/s/AKfycbzCEJXy1S4lnwHLnNuWfnIdajgxuJTcBk6EHkVx7EM-hYvsDqu2vTtU_etLC1XAFNhBYw/exec';
+const TABLA  = 'Registros';
+let registros = [];
+let chartKmInst = null, chartLitInst = null;
+let camionDash = 'TODOS';
+
+async function gsLeer()         { const r=await fetch(GS_URL+'?action=leer&tabla='+TABLA); const j=await r.json(); if(!j.ok)throw new Error(j.error); return j.data; }
+async function gsInsertar(d)    { const r=await fetch(GS_URL+'?action=insertar&tabla='+TABLA+'&datos='+encodeURIComponent(JSON.stringify(d))); const j=await r.json(); if(!j.ok)throw new Error(j.error); return j.data; }
+async function gsEliminar(id)   { const r=await fetch(GS_URL+'?action=eliminar&tabla='+TABLA+'&id='+id); const j=await r.json(); if(!j.ok)throw new Error(j.error); return j.data; }
+
+function num(v){ return parseFloat(v)||0; }
+
+async function cargar(){
+    try {
+        const data = await gsLeer();
+        registros = (data||[]).map(r=>({...r, litros:num(r.litros), kilometros:num(r.kilometros), rendimiento:num(r.rendimiento)}));
+        registros.sort((a,b)=>b.fecha.localeCompare(a.fecha));
+        renderTabla(); renderResumen(); renderCards(); renderDash();
+        document.getElementById('loading-tab').style.display='none';
+        document.getElementById('wrap-tab').style.display='block';
+        document.getElementById('loading-res').style.display='none';
+        document.getElementById('wrap-res').style.display='block';
+    } catch(e) {
+        document.getElementById('loading-tab').textContent='Error al cargar: '+e.message;
+    }
+}
+
+function filtrados(){
+    const fc=document.getElementById('fil-camion').value.toLowerCase();
+    const fd=document.getElementById('fil-desde').value;
+    const fh=document.getElementById('fil-hasta').value;
+    return registros.filter(r=>{
+        if(fc && !r.camion.toLowerCase().includes(fc))return false;
+        if(fd && r.fecha<fd)return false;
+        if(fh && r.fecha>fh)return false;
+        return true;
+    });
+}
+
+function renderCards(){
+    const f=filtrados();
+    const tl=f.reduce((s,r)=>s+r.litros,0);
+    const tk=f.reduce((s,r)=>s+r.kilometros,0);
+    document.getElementById('c-total').textContent=f.length;
+    document.getElementById('c-litros').textContent=tl.toFixed(0)+' L';
+    document.getElementById('c-km').textContent=tk.toFixed(0)+' km';
+    document.getElementById('c-rend').textContent=(tl>0?(tk/tl).toFixed(2):0)+' km/l';
+}
+
+function renderTabla(){
+    const f=filtrados();
+    renderCards();
+    document.getElementById('tbody-tab').innerHTML=f.length===0
+        ? '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--muted)">Sin registros</td></tr>'
+        : f.map(r=>`<tr>
+            <td style="font-weight:700;color:var(--blue)">${r.camion}</td>
+            <td style="color:#94a3b8">${r.fecha}</td>
+            <td style="color:var(--accent)">${r.litros} L</td>
+            <td style="color:var(--success)">${r.kilometros} km</td>
+            <td>${r.rendimiento} km/l</td>
+            <td><button class="del" onclick="eliminar(${r.id})">Eliminar</button></td>
+          </tr>`).join('');
+}
+
+function renderResumen(){
+    const stats={};
+    registros.forEach(r=>{
+        if(!stats[r.camion])stats[r.camion]={litros:0,km:0,n:0};
+        stats[r.camion].litros+=r.litros; stats[r.camion].km+=r.kilometros; stats[r.camion].n++;
+    });
+    document.getElementById('tbody-res').innerHTML=Object.keys(stats).length===0
+        ? '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--muted)">Sin datos</td></tr>'
+        : Object.entries(stats).map(([c,s])=>`<tr>
+            <td style="font-weight:700;color:var(--blue)">${c}</td>
+            <td style="color:var(--accent)">${s.litros.toFixed(0)} L</td>
+            <td style="color:var(--success)">${s.km.toFixed(0)} km</td>
+            <td>${(s.km/s.litros).toFixed(2)} km/l</td>
+            <td style="color:var(--muted)">${s.n}</td>
+          </tr>`).join('');
+}
+
+function renderDash(){
+    const src=camionDash==='TODOS'?registros:registros.filter(r=>r.camion===camionDash);
+    const tl=src.reduce((s,r)=>s+r.litros,0);
+    const tk=src.reduce((s,r)=>s+r.kilometros,0);
+    document.getElementById('d-reg').textContent=src.length;
+    document.getElementById('d-lit').textContent=tl.toFixed(0)+' L';
+    document.getElementById('d-km').textContent=tk.toFixed(0)+' km';
+    document.getElementById('d-rend').textContent=(tl>0?(tk/tl).toFixed(2):0)+' km/l';
+
+    // Botones camión
+    const camiones=[...new Set(registros.map(r=>r.camion))].sort();
+    const cont=document.getElementById('dash-filtros');
+    cont.innerHTML='<span style="color:var(--muted);font-size:13px">Ver:</span>';
+    ['TODOS',...camiones].forEach(c=>{
+        const b=document.createElement('button');
+        b.textContent=c==='TODOS'?'🚛 Todos':c;
+        b.style.cssText=`padding:6px 14px;border-radius:20px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all .2s;background:${camionDash===c?'var(--blue)':'var(--surface2)'};color:${camionDash===c?'#fff':'var(--muted)'}`;
+        b.onclick=()=>{ camionDash=c; renderDash(); };
+        cont.appendChild(b);
+    });
+
+    // Gráficos
+    const porfecha=src.reduce((acc,r)=>{ if(!acc[r.fecha])acc[r.fecha]={l:0,k:0}; acc[r.fecha].l+=r.litros; acc[r.fecha].k+=r.kilometros; return acc; },{});
+    const fechas=Object.keys(porfecha).sort();
+
+    if(chartKmInst)chartKmInst.destroy();
+    if(chartLitInst)chartLitInst.destroy();
+
+    const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'},grid:{color:'#1e293b'}},y:{ticks:{color:'#94a3b8'},grid:{color:'#1e293b'}}}};
+
+    chartKmInst=new Chart(document.getElementById('chartKm'),{type:'line',data:{labels:fechas,datasets:[{label:'Km',data:fechas.map(f=>porfecha[f].k),borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,.1)',tension:.4,fill:true,pointRadius:4}]},options:{...opts}});
+
+    const litLabels=camionDash==='TODOS'?camiones:fechas;
+    const litData=camionDash==='TODOS'
+        ?camiones.map(c=>registros.filter(r=>r.camion===c).reduce((s,r)=>s+r.litros,0))
+        :fechas.map(f=>porfecha[f].l);
+    chartLitInst=new Chart(document.getElementById('chartLit'),{type:'bar',data:{labels:litLabels,datasets:[{label:'Litros',data:litData,backgroundColor:'#3b82f6',borderRadius:6}]},options:{...opts}});
+}
+
+async function guardar(){
+    const camion=document.getElementById('f-camion').value.trim().toUpperCase();
+    const fecha=document.getElementById('f-fecha').value;
+    const litros=parseFloat(document.getElementById('f-litros').value);
+    const kmi=parseFloat(document.getElementById('f-kmi').value);
+    const kmf=parseFloat(document.getElementById('f-kmf').value);
+    const msg=document.getElementById('msg-form');
+
+    const show=(t,ok)=>{ msg.textContent=t; msg.className='msg '+(ok?'ok':'err'); msg.style.display='block'; if(ok)setTimeout(()=>msg.style.display='none',3000); };
+
+    if(!camion||!fecha||!litros||!kmi||!kmf){ show('Completá todos los campos',''); return; }
+    if(litros<=0){ show('Los litros deben ser > 0',''); return; }
+    if(kmf<=kmi){ show('El km final debe ser mayor al inicial',''); return; }
+
+    const km=kmf-kmi;
+    try {
+        await gsInsertar({camion,fecha,litros,km_inicial:kmi,km_final:kmf,kilometros:parseFloat(km.toFixed(1)),rendimiento:parseFloat((km/litros).toFixed(2))});
+        show('¡Registro guardado!',true);
+        document.getElementById('f-camion').value='';
+        document.getElementById('f-fecha').value='';
+        document.getElementById('f-litros').value='';
+        document.getElementById('f-kmi').value='';
+        document.getElementById('f-kmf').value='';
+        document.getElementById('km-calc').textContent='0 km';
+        cargar();
+    } catch(e){ show('Error: '+e.message,''); }
+}
+
+async function eliminar(id){
+    if(!confirm('¿Eliminar este registro?'))return;
+    try { await gsEliminar(id); cargar(); } catch(e){ alert('Error: '+e.message); }
+}
+
+function exportarCSV(){
+    const f=filtrados();
+    const csv=['\uFEFFCamión,Fecha,Litros,Km,Rendimiento',...f.map(r=>[r.camion,r.fecha,r.litros,r.kilometros,r.rendimiento].join(','))].join('\r\n');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+    a.download='combustible.csv'; a.click();
+}
+
+// Km calculado en tiempo real
+['f-kmi','f-kmf'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{
+    const kmi=parseFloat(document.getElementById('f-kmi').value)||0;
+    const kmf=parseFloat(document.getElementById('f-kmf').value)||0;
+    document.getElementById('km-calc').textContent=Math.max(0,kmf-kmi)+' km';
+}));
+
+function showTab(t){
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    document.getElementById('panel-'+t).classList.add('active');
+    event.target.classList.add('active');
+    if(t==='dashboard')renderDash();
+}
+
+cargar();
+</script>
+</body>
+</html>
