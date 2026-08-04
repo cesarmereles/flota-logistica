@@ -5,11 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vencimientos · Flota</title>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body { background: #0a0e17; font-family: 'Barlow', sans-serif; }
         .vencido { background: rgba(239,68,68,0.15) !important; }
@@ -22,382 +17,241 @@
         ::-webkit-scrollbar { height: 6px; width: 6px; }
         ::-webkit-scrollbar-track { background: #1e293b; }
         ::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 3px; }
+    
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;align-items:center}
+    .chip{padding:6px 16px;border-radius:20px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;cursor:pointer;border:1px solid #1f2d45;background:#1a2234;color:#64748b;transition:all .15s}
+    .chip.active{background:#f59e0b;color:#000;border-color:#f59e0b}
+    .chip.active-red{background:#ef4444;color:#fff;border-color:#ef4444}
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal-box{background:#111827;border:1px solid #1f2d45;border-radius:16px;padding:28px;width:100%;max-width:600px;max-height:92vh;overflow-y:auto}
+    .doc-box{background:#0f172a;border:1px solid #1f2d45;border-radius:10px;padding:14px;margin-bottom:10px}
+    .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    input,select{background:#1a2234;color:#f1f5f9;border:1px solid #1f2d45;border-radius:8px;padding:8px 12px;width:100%;font-size:14px;outline:none;font-family:'Barlow',sans-serif}
+    input:focus{border-color:#f59e0b}
+    label{font-size:12px;color:#64748b;display:block;margin-bottom:4px;margin-top:8px;font-weight:500}
+    .btn-acc{background:#f59e0b;color:#000;border:none;border-radius:8px;padding:10px 22px;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+    .btn-sec{background:#1a2234;color:#f1f5f9;border:1px solid #1f2d45;border-radius:8px;padding:10px 22px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;cursor:pointer}
+    ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:#1e293b}::-webkit-scrollbar-thumb{background:#f59e0b;border-radius:3px}
+
     </style>
 </head>
 <body>
-<div id="root"></div>
-<script type="text/babel">
 
-const SUPABASE_URL = 'https://lxiqofqikkxoyssdabrs.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_7qTJ-YugXFXcNahAuVg90g_zzEvICpU';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+<div style="max-width:1300px;margin:0 auto;padding:24px 16px">
+  <a href="menu.html" style="color:#64748b;text-decoration:none;font-size:13px;display:inline-block;margin-bottom:8px">← Menú principal</a>
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px">
+    <div>
+      <h1 style="font-family:'Barlow Condensed',sans-serif;font-size:42px;font-weight:800;text-transform:uppercase;color:#f59e0b">📋 Vencimientos</h1>
+      <p style="color:#64748b;font-size:14px;margin-top:4px">Control de documentación · Google Sheets</p>
+    </div>
+    <button class="btn-acc" onclick="abrirModal()">+ Agregar Vehículo</button>
+  </div>
+  <div class="chips" id="chips">
+    <input id="busq" placeholder="Buscar patente, chofer..." oninput="render()" style="width:220px">
+  </div>
+  <div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;font-size:12px;color:#64748b">
+    <span><span class="badge-verde">OK</span> más de 30 días</span>
+    <span><span class="badge-amarillo">30d</span> por vencer</span>
+    <span><span class="badge-rojo">VENCIDO</span> vencido o ≤15 días</span>
+  </div>
+  <div style="background:#111827;border:1px solid #1f2d45;border-radius:12px;overflow:hidden;overflow-x:auto">
+    <div id="loading" style="text-align:center;padding:48px;color:#64748b">Cargando...</div>
+    <table id="tabla" style="display:none">
+      <thead><tr>
+        <th>Patente</th><th>Vehículo</th><th>Chofer</th><th>Carnet</th>
+        <th style="color:#3b82f6">Bromatología</th><th style="color:#8b5cf6">RTO</th>
+        <th style="color:#06b6d4">Manipulación</th><th style="color:#f59e0b">Habilitación</th>
+        <th style="color:#22c55e">Seguro</th><th>Acciones</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
 
-// SQL para crear la tabla (ejecutar en Supabase):
-// CREATE TABLE vencimientos (
-//   id SERIAL PRIMARY KEY,
-//   patente TEXT NOT NULL UNIQUE,
-//   vehiculo TEXT,
-//   modelo TEXT,
-//   chofer TEXT,
-//   bromatologia_ultima DATE, bromatologia_prox DATE,
-//   rto_ultima DATE, rto_prox DATE,
-//   manipulacion_ultima DATE, manipulacion_prox DATE,
-//   habilitacion_ultima DATE, habilitacion_prox DATE,
-//   seguro_ultima DATE, seguro_prox DATE,
-//   carnet_venc DATE,
-//   created_at TIMESTAMP DEFAULT NOW()
-// );
+<!-- Modal -->
+<div class="modal-bg" id="modal" style="display:none">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h2 id="modal-titulo" style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;text-transform:uppercase;color:#f59e0b">Agregar Vehículo</h2>
+      <button onclick="cerrarModal()" style="background:none;border:none;color:#64748b;font-size:28px;cursor:pointer">×</button>
+    </div>
+    <div id="modal-err" style="display:none;background:rgba(239,68,68,.15);color:#f87171;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px"></div>
+    <div class="g2">
+      <div><label>Patente *</label><input id="f-patente" placeholder="AF467DO"></div>
+      <div><label>Vehículo</label><input id="f-vehiculo" placeholder="Mercedes"></div>
+      <div><label>Modelo</label><input id="f-modelo" placeholder="Sprinter"></div>
+      <div><label>Chofer</label><input id="f-chofer" placeholder="Apellido Nombre"></div>
+    </div>
+    <div style="margin-top:10px"><label>Vencimiento Carnet</label><input type="date" id="f-carnet"></div>
+    <p style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:2px;margin:18px 0 10px">Documentos</p>
+    <div id="docs-form"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
+      <button class="btn-sec" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn-acc" onclick="guardar()">Guardar</button>
+    </div>
+  </div>
+</div>
 
-const DOCS = [
-    { key: 'bromatologia', label: 'Bromatología', color: '#3b82f6' },
-    { key: 'rto',          label: 'RTO',           color: '#8b5cf6' },
-    { key: 'manipulacion', label: 'Manipulación',  color: '#06b6d4' },
-    { key: 'habilitacion', label: 'Habilitación',  color: '#f59e0b' },
-    { key: 'seguro',       label: 'Seguro',        color: '#22c55e' },
+<script>
+const GS_URL = 'https://script.google.com/macros/s/AKfycbzCEJXy1S4lnwHLnNuWfnIdajgxuJTcBk6EHkVx7EM-hYvsDqu2vTtU_etLC1XAFNhBYw/exec';
+const TABLA  = 'Vencimientos';
+const DOCS   = [
+  {key:'bromatologia',label:'Bromatología'},
+  {key:'rto',label:'RTO'},
+  {key:'manipulacion',label:'Manipulación'},
+  {key:'habilitacion',label:'Habilitación'},
+  {key:'seguro',label:'Seguro'},
 ];
+let datos=[], editandoId=null, filtroActivo='TODOS';
 
-function diasHasta(fechaStr) {
-    if (!fechaStr) return null;
-    const hoy = new Date(); hoy.setHours(0,0,0,0);
-    const f = new Date(fechaStr + 'T00:00:00');
-    return Math.ceil((f - hoy) / 86400000);
+async function gs(p){
+  const url=GS_URL+'?'+new URLSearchParams(p);
+  const r=await fetch(url); const j=await r.json();
+  if(!j.ok)throw new Error(j.error); return j.data;
 }
 
-function BadgeDias({ dias }) {
-    if (dias === null) return <span className="badge-gris">Sin datos</span>;
-    if (dias < 0)  return <span className="badge-rojo">Vencido {Math.abs(dias)}d</span>;
-    if (dias <= 15) return <span className="badge-rojo">{dias}d ⚠</span>;
-    if (dias <= 30) return <span className="badge-amarillo">{dias}d</span>;
-    return <span className="badge-verde">{dias}d</span>;
+function diasHasta(f){
+  if(!f)return null;
+  const hoy=new Date(); hoy.setHours(0,0,0,0);
+  return Math.ceil((new Date(f.substring(0,10)+'T00:00:00')-hoy)/86400000);
+}
+function badge(f){
+  const d=diasHasta(f);
+  if(d===null)return '<span class="badge-gris">Sin datos</span>';
+  if(d<0)return '<span class="badge-rojo">Vencido '+Math.abs(d)+'d</span>';
+  if(d<=15)return '<span class="badge-rojo">'+d+'d ⚠</span>';
+  if(d<=30)return '<span class="badge-amarillo">'+d+'d</span>';
+  return '<span class="badge-verde">OK</span>';
+}
+function rowCls(v){
+  const vals=[...DOCS.map(d=>diasHasta(v[d.key+'_prox'])),diasHasta(v.carnet_venc)].filter(x=>x!==null);
+  if(!vals.length)return '';
+  const min=Math.min(...vals);
+  if(min<0||min<=15)return 'vencido'; if(min<=30)return 'por-vencer'; return 'ok';
 }
 
-function ClaseFilaDias(dias) {
-    if (dias === null) return '';
-    if (dias < 0) return 'vencido';
-    if (dias <= 15) return 'vencido';
-    if (dias <= 30) return 'por-vencer';
-    return 'ok';
+async function cargar(){
+  try{
+    datos=await gs({action:'leer',tabla:TABLA});
+    datos.sort((a,b)=>(a.patente||'').localeCompare(b.patente||''));
+    renderChips(); render();
+    document.getElementById('loading').style.display='none';
+    document.getElementById('tabla').style.display='table';
+  }catch(e){ document.getElementById('loading').textContent='Error: '+e.message; }
 }
 
-const FORM_VACIO = {
-    patente:'', vehiculo:'', modelo:'', chofer:'',
-    bromatologia_ultima:'', bromatologia_prox:'',
-    rto_ultima:'', rto_prox:'',
-    manipulacion_ultima:'', manipulacion_prox:'',
-    habilitacion_ultima:'', habilitacion_prox:'',
-    seguro_ultima:'', seguro_prox:'',
-    carnet_venc:''
-};
-
-function App() {
-    const [datos, setDatos] = React.useState([]);
-    const [cargando, setCargando] = React.useState(true);
-    const [modal, setModal] = React.useState(false);
-    const [form, setForm] = React.useState(FORM_VACIO);
-    const [editando, setEditando] = React.useState(null);
-    const [filtro, setFiltro] = React.useState('TODOS');
-    const [busqueda, setBusqueda] = React.useState('');
-    const [error, setError] = React.useState('');
-
-    React.useEffect(() => { cargar(); }, []);
-
-    async function cargar() {
-        setCargando(true);
-        const { data, error } = await sb.from('vencimientos').select('*').order('patente');
-        if (!error) setDatos(data || []);
-        setCargando(false);
-    }
-
-    const handleChange = e => setForm({ ...form, [e.target.name]: e.target.value });
-
-    async function guardar() {
-        setError('');
-        if (!form.patente) { setError('La patente es obligatoria'); return; }
-        const payload = { ...form };
-        // Convertir strings vacíos a null
-        Object.keys(payload).forEach(k => { if (payload[k] === '') payload[k] = null; });
-
-        let err;
-        if (editando) {
-            ({ error: err } = await sb.from('vencimientos').update(payload).eq('id', editando));
-        } else {
-            ({ error: err } = await sb.from('vencimientos').insert([payload]));
-        }
-        if (err) { setError('Error: ' + err.message); return; }
-        setModal(false);
-        setEditando(null);
-        setForm(FORM_VACIO);
-        cargar();
-    }
-
-    async function eliminar(id) {
-        if (!confirm('¿Eliminar este vehículo?')) return;
-        await sb.from('vencimientos').delete().eq('id', id);
-        cargar();
-    }
-
-    function abrirEditar(row) {
-        const f = {};
-        Object.keys(FORM_VACIO).forEach(k => { f[k] = row[k] || ''; });
-        setForm(f);
-        setEditando(row.id);
-        setModal(true);
-    }
-
-    // Filtrar por alerta
-    const datosFiltrados = datos.filter(v => {
-        const matchBusqueda = busqueda === '' ||
-            v.patente?.toLowerCase().includes(busqueda.toLowerCase()) ||
-            v.chofer?.toLowerCase().includes(busqueda.toLowerCase()) ||
-            v.vehiculo?.toLowerCase().includes(busqueda.toLowerCase());
-
-        if (!matchBusqueda) return false;
-        if (filtro === 'TODOS') return true;
-
-        const diasMin = Math.min(...DOCS.map(d => {
-            const dias = diasHasta(v[d.key + '_prox']);
-            return dias ?? 9999;
-        }), diasHasta(v.carnet_venc) ?? 9999);
-
-        if (filtro === 'VENCIDOS') return diasMin < 0;
-        if (filtro === 'POR_VENCER') return diasMin >= 0 && diasMin <= 30;
-        return true;
-    });
-
-    // Contadores para filtros
-    const cnt = {
-        vencidos: datos.filter(v => {
-            return DOCS.some(d => { const dias = diasHasta(v[d.key+'_prox']); return dias !== null && dias < 0; }) ||
-                   (diasHasta(v.carnet_venc) !== null && diasHasta(v.carnet_venc) < 0);
-        }).length,
-        porVencer: datos.filter(v => {
-            const diasMin = Math.min(...DOCS.map(d => diasHasta(v[d.key+'_prox']) ?? 9999), diasHasta(v.carnet_venc) ?? 9999);
-            return diasMin >= 0 && diasMin <= 30;
-        }).length
-    };
-
-    return (
-        <div className="min-h-screen p-4 md:p-6" style={{color:'#f1f5f9'}}>
-            {/* Header */}
-            <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-                <div className="flex items-center gap-4">
-                    <a href="menu.html" className="text-slate-400 hover:text-white text-sm flex items-center gap-1 transition-colors">
-                        ← Menú
-                    </a>
-                    <div>
-                        <h1 style={{fontFamily:"'Barlow Condensed',sans-serif", fontSize:32, fontWeight:800, textTransform:'uppercase', color:'#f59e0b'}}>
-                            📋 Control de Vencimientos
-                        </h1>
-                        <p className="text-slate-400 text-sm">{datos.length} vehículos registrados</p>
-                    </div>
-                </div>
-                <button onClick={() => { setForm(FORM_VACIO); setEditando(null); setModal(true); }}
-                    className="px-5 py-2 rounded-lg font-semibold text-sm text-black transition-colors"
-                    style={{background:'#f59e0b'}}>
-                    + Agregar Vehículo
-                </button>
-            </div>
-
-            {/* Filtros */}
-            <div className="flex flex-wrap gap-3 mb-5 items-center">
-                <input
-                    type="text" placeholder="Buscar patente, chofer, vehículo..."
-                    value={busqueda} onChange={e => setBusqueda(e.target.value)}
-                    className="px-3 py-2 rounded-lg text-sm outline-none"
-                    style={{background:'#1a2234', border:'1px solid #1f2d45', color:'#f1f5f9', minWidth:220}}
-                />
-                {[
-                    { id:'TODOS', label:'Todos', count: datos.length },
-                    { id:'VENCIDOS', label:'⚠ Vencidos', count: cnt.vencidos, color:'#ef4444' },
-                    { id:'POR_VENCER', label:'🕐 Por vencer', count: cnt.porVencer, color:'#f59e0b' },
-                ].map(f => (
-                    <button key={f.id} onClick={() => setFiltro(f.id)}
-                        className="px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
-                        style={{
-                            background: filtro === f.id ? (f.color || '#3b82f6') : '#1a2234',
-                            color: filtro === f.id ? (f.color === '#f59e0b' ? '#000' : '#fff') : '#94a3b8',
-                            border: '1px solid ' + (filtro === f.id ? (f.color || '#3b82f6') : '#1f2d45')
-                        }}>
-                        {f.label} ({f.count})
-                    </button>
-                ))}
-            </div>
-
-            {/* Leyenda colores */}
-            <div className="flex gap-4 mb-4 flex-wrap text-xs text-slate-400">
-                <span>🟢 Verde: ok (más de 30 días)</span>
-                <span>🟡 Amarillo: por vencer (≤30 días)</span>
-                <span>🔴 Rojo: vencido o ≤15 días</span>
-            </div>
-
-            {/* Tabla */}
-            {cargando ? (
-                <p className="text-slate-400 text-center py-12">Cargando...</p>
-            ) : datosFiltrados.length === 0 ? (
-                <p className="text-slate-500 text-center py-12">No hay vehículos registrados</p>
-            ) : (
-                <div className="overflow-x-auto rounded-xl" style={{border:'1px solid #1f2d45'}}>
-                    <table className="w-full text-sm" style={{borderCollapse:'collapse'}}>
-                        <thead>
-                            <tr style={{background:'#111827', borderBottom:'2px solid #1f2d45'}}>
-                                <th className="text-left px-4 py-3 text-slate-400 font-semibold whitespace-nowrap">Vehículo</th>
-                                <th className="text-left px-4 py-3 text-slate-400 font-semibold whitespace-nowrap">Patente</th>
-                                <th className="text-left px-4 py-3 text-slate-400 font-semibold whitespace-nowrap">Modelo</th>
-                                <th className="text-left px-4 py-3 text-slate-400 font-semibold whitespace-nowrap">Chofer</th>
-                                <th className="text-left px-4 py-3 text-slate-400 font-semibold whitespace-nowrap">Carnet</th>
-                                {DOCS.map(d => (
-                                    <th key={d.key} className="px-4 py-3 font-semibold whitespace-nowrap text-center"
-                                        style={{color: d.color, minWidth:120}}>
-                                        {d.label}
-                                    </th>
-                                ))}
-                                <th className="px-4 py-3 text-slate-400 font-semibold text-center">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {datosFiltrados.map((v, i) => {
-                                const diasCarnet = diasHasta(v.carnet_venc);
-                                return (
-                                    <tr key={v.id}
-                                        style={{
-                                            background: i % 2 === 0 ? '#111827' : '#0f172a',
-                                            borderBottom:'1px solid #1f2d45'
-                                        }}>
-                                        <td className="px-4 py-3 font-semibold text-white whitespace-nowrap">{v.vehiculo || '—'}</td>
-                                        <td className="px-4 py-3 whitespace-nowrap" style={{color:'#f59e0b', fontWeight:700}}>{v.patente}</td>
-                                        <td className="px-4 py-3 text-slate-300 whitespace-nowrap">{v.modelo || '—'}</td>
-                                        <td className="px-4 py-3 text-slate-300 whitespace-nowrap">{v.chofer || '—'}</td>
-                                        <td className="px-4 py-3 text-center whitespace-nowrap">
-                                            {v.carnet_venc ? (
-                                                <div className="flex flex-col items-center gap-1">
-                                                    <span className="text-slate-400 text-xs">{v.carnet_venc}</span>
-                                                    <BadgeDias dias={diasCarnet} />
-                                                </div>
-                                            ) : <span className="text-slate-600">—</span>}
-                                        </td>
-                                        {DOCS.map(d => {
-                                            const dias = diasHasta(v[d.key + '_prox']);
-                                            return (
-                                                <td key={d.key} className="px-4 py-3 text-center whitespace-nowrap">
-                                                    {v[d.key + '_prox'] ? (
-                                                        <div className="flex flex-col items-center gap-1">
-                                                            <span className="text-slate-400 text-xs">{v[d.key + '_prox']}</span>
-                                                            <BadgeDias dias={dias} />
-                                                        </div>
-                                                    ) : <span className="text-slate-600">—</span>}
-                                                </td>
-                                            );
-                                        })}
-                                        <td className="px-4 py-3 text-center whitespace-nowrap">
-                                            <div className="flex gap-2 justify-center">
-                                                <button onClick={() => abrirEditar(v)}
-                                                    className="px-3 py-1 rounded text-xs font-semibold transition-colors"
-                                                    style={{background:'#1e3a5f', color:'#60a5fa', border:'1px solid #1e40af'}}>
-                                                    Editar
-                                                </button>
-                                                <button onClick={() => eliminar(v.id)}
-                                                    className="px-3 py-1 rounded text-xs font-semibold transition-colors"
-                                                    style={{background:'#3b1f1f', color:'#f87171', border:'1px solid #7f1d1d'}}>
-                                                    Eliminar
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-            )}
-
-            {/* Modal agregar/editar */}
-            {modal && (
-                <div className="fixed inset-0 flex items-center justify-center p-4 z-50"
-                    style={{background:'rgba(0,0,0,0.8)'}}>
-                    <div className="w-full max-w-2xl rounded-2xl p-6 overflow-y-auto"
-                        style={{background:'#111827', border:'1px solid #1f2d45', maxHeight:'90vh'}}>
-                        <div className="flex justify-between items-center mb-5">
-                            <h2 style={{fontFamily:"'Barlow Condensed',sans-serif", fontSize:24, fontWeight:700, textTransform:'uppercase', color:'#f59e0b'}}>
-                                {editando ? 'Editar Vehículo' : 'Nuevo Vehículo'}
-                            </h2>
-                            <button onClick={() => setModal(false)} className="text-slate-400 hover:text-white text-2xl">×</button>
-                        </div>
-
-                        {error && <div className="mb-4 p-3 rounded-lg text-sm" style={{background:'#3b1f1f', color:'#f87171'}}>{error}</div>}
-
-                        {/* Datos del vehículo */}
-                        <p className="text-slate-400 text-xs uppercase tracking-widest mb-3">Datos del Vehículo</p>
-                        <div className="grid grid-cols-2 gap-3 mb-5">
-                            {[
-                                {n:'patente', l:'Patente *', p:'AE767QC'},
-                                {n:'vehiculo', l:'Vehículo', p:'Mercedes / Ford'},
-                                {n:'modelo',   l:'Modelo',   p:'Sprinter'},
-                                {n:'chofer',   l:'Chofer frecuente', p:'Apellido Nombre'},
-                            ].map(f => (
-                                <div key={f.n}>
-                                    <label className="text-slate-400 text-xs block mb-1">{f.l}</label>
-                                    <input type="text" name={f.n} value={form[f.n]} onChange={handleChange}
-                                        placeholder={f.p}
-                                        className="w-full p-2 rounded-lg text-sm outline-none"
-                                        style={{background:'#1a2234', border:'1px solid #1f2d45', color:'#f1f5f9'}} />
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* Carnet */}
-                        <p className="text-slate-400 text-xs uppercase tracking-widest mb-3">Carnet de Chofer</p>
-                        <div className="mb-5">
-                            <label className="text-slate-400 text-xs block mb-1">Vencimiento Carnet</label>
-                            <input type="date" name="carnet_venc" value={form.carnet_venc} onChange={handleChange}
-                                className="w-full p-2 rounded-lg text-sm outline-none"
-                                style={{background:'#1a2234', border:'1px solid #1f2d45', color:'#f1f5f9'}} />
-                        </div>
-
-                        {/* Documentos */}
-                        <p className="text-slate-400 text-xs uppercase tracking-widest mb-3">Documentos y Habilitaciones</p>
-                        <div className="flex flex-col gap-4 mb-6">
-                            {DOCS.map(d => (
-                                <div key={d.key} className="p-3 rounded-lg" style={{background:'#0f172a', border:'1px solid #1f2d45'}}>
-                                    <p className="text-sm font-semibold mb-2" style={{color: d.color}}>{d.label}</p>
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <div>
-                                            <label className="text-slate-400 text-xs block mb-1">Última renovación</label>
-                                            <input type="date" name={d.key+'_ultima'} value={form[d.key+'_ultima']} onChange={handleChange}
-                                                className="w-full p-2 rounded-lg text-xs outline-none"
-                                                style={{background:'#1a2234', border:'1px solid #1f2d45', color:'#f1f5f9'}} />
-                                        </div>
-                                        <div>
-                                            <label className="text-slate-400 text-xs block mb-1">Próximo vencimiento</label>
-                                            <input type="date" name={d.key+'_prox'} value={form[d.key+'_prox']} onChange={handleChange}
-                                                className="w-full p-2 rounded-lg text-xs outline-none"
-                                                style={{background:'#1a2234', border:'1px solid #1f2d45', color:'#f1f5f9'}} />
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-
-                        <div className="flex gap-3 justify-end">
-                            <button onClick={() => setModal(false)}
-                                className="px-5 py-2 rounded-lg text-sm font-semibold"
-                                style={{background:'#1a2234', color:'#94a3b8', border:'1px solid #1f2d45'}}>
-                                Cancelar
-                            </button>
-                            <button onClick={guardar}
-                                className="px-5 py-2 rounded-lg text-sm font-semibold text-black"
-                                style={{background:'#f59e0b'}}>
-                                {editando ? 'Guardar cambios' : 'Agregar vehículo'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-        </div>
-    );
+function filtrados(){
+  const b=document.getElementById('busq').value.toLowerCase();
+  return datos.filter(v=>{
+    if(b&&!(v.patente||'').toLowerCase().includes(b)&&!(v.chofer||'').toLowerCase().includes(b)&&!(v.vehiculo||'').toLowerCase().includes(b))return false;
+    if(filtroActivo==='TODOS')return true;
+    const vals=[...DOCS.map(d=>diasHasta(v[d.key+'_prox'])),diasHasta(v.carnet_venc)].filter(x=>x!==null);
+    const min=vals.length?Math.min(...vals):9999;
+    if(filtroActivo==='VENCIDOS')return min<0||min<=15;
+    if(filtroActivo==='POR_VENCER')return min>15&&min<=30;
+    return true;
+  });
 }
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(<App />);
+function renderChips(){
+  const venc=datos.filter(v=>{const vals=[...DOCS.map(d=>diasHasta(v[d.key+'_prox'])),diasHasta(v.carnet_venc)].filter(x=>x!==null);return vals.length&&Math.min(...vals)<0;}).length;
+  const porv=datos.filter(v=>{const vals=[...DOCS.map(d=>diasHasta(v[d.key+'_prox'])),diasHasta(v.carnet_venc)].filter(x=>x!==null);const m=vals.length?Math.min(...vals):9999;return m>0&&m<=30;}).length;
+  const cont=document.getElementById('chips');
+  const bv=document.getElementById('busq').value;
+  cont.innerHTML='<input id="busq" placeholder="Buscar patente, chofer..." oninput="render()" style="width:220px" value="'+bv+'">';
+  [{id:'TODOS',label:'Todos ('+datos.length+')',cls:'active'},
+   {id:'VENCIDOS',label:'⚠ Vencidos ('+venc+')',cls:'active-red'},
+   {id:'POR_VENCER',label:'🕐 Por vencer ('+porv+')',cls:'active'}
+  ].forEach(c=>{
+    const b=document.createElement('button');
+    b.className='chip'+(filtroActivo===c.id?' '+c.cls:'');
+    b.textContent=c.label;
+    b.onclick=()=>{filtroActivo=c.id;renderChips();render();};
+    cont.appendChild(b);
+  });
+  document.getElementById('busq').oninput=render;
+}
+
+function render(){
+  const f=filtrados();
+  document.getElementById('tbody').innerHTML=f.length===0
+    ?'<tr><td colspan="10" style="text-align:center;padding:40px;color:#64748b">Sin resultados</td></tr>'
+    :f.map(v=>`<tr class="${rowCls(v)}">
+      <td style="font-weight:700;color:#f59e0b">${v.patente||''}</td>
+      <td>${v.vehiculo||''} ${v.modelo||''}</td>
+      <td>${v.chofer||'—'}</td>
+      <td>${v.carnet_venc?v.carnet_venc.substring(0,10)+'<br>'+badge(v.carnet_venc):'—'}</td>
+      ${DOCS.map(d=>'<td>'+(v[d.key+'_prox']?v[d.key+'_prox'].substring(0,10)+'<br>'+badge(v[d.key+'_prox']):'—')+'</td>').join('')}
+      <td style="white-space:nowrap">
+        <button onclick="abrirEditar(${v.id})" style="background:rgba(59,130,246,.2);color:#60a5fa;border:1px solid rgba(59,130,246,.3);padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;margin-right:4px">Editar</button>
+        <button onclick="eliminar(${v.id})" style="background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.3);padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer">Eliminar</button>
+      </td>
+    </tr>`).join('');
+}
+
+function buildDocsForm(v){
+  document.getElementById('docs-form').innerHTML=DOCS.map(d=>`
+    <div class="doc-box">
+      <p style="font-size:13px;font-weight:700;color:#f59e0b;margin-bottom:8px">${d.label}</p>
+      <div class="g2">
+        <div><label>Última renovación</label><input type="date" id="fd-${d.key}-ult" value="${(v&&v[d.key+'_ultima']||'').substring(0,10)}"></div>
+        <div><label>Próximo vencimiento</label><input type="date" id="fd-${d.key}-prox" value="${(v&&v[d.key+'_prox']||'').substring(0,10)}"></div>
+      </div>
+    </div>`).join('');
+}
+
+function abrirModal(){
+  editandoId=null;
+  document.getElementById('modal-titulo').textContent='Agregar Vehículo';
+  ['patente','vehiculo','modelo','chofer'].forEach(k=>document.getElementById('f-'+k).value='');
+  document.getElementById('f-carnet').value='';
+  buildDocsForm(null);
+  document.getElementById('modal-err').style.display='none';
+  document.getElementById('modal').style.display='flex';
+}
+function abrirEditar(id){
+  const v=datos.find(x=>String(x.id)===String(id)); if(!v)return;
+  editandoId=id;
+  document.getElementById('modal-titulo').textContent='Editar Vehículo';
+  document.getElementById('f-patente').value=v.patente||'';
+  document.getElementById('f-vehiculo').value=v.vehiculo||'';
+  document.getElementById('f-modelo').value=v.modelo||'';
+  document.getElementById('f-chofer').value=v.chofer||'';
+  document.getElementById('f-carnet').value=(v.carnet_venc||'').substring(0,10);
+  buildDocsForm(v);
+  document.getElementById('modal-err').style.display='none';
+  document.getElementById('modal').style.display='flex';
+}
+function cerrarModal(){ document.getElementById('modal').style.display='none'; }
+
+async function guardar(){
+  const patente=document.getElementById('f-patente').value.trim().toUpperCase();
+  if(!patente){ mostrarErr('La patente es obligatoria'); return; }
+  const payload={patente,
+    vehiculo:document.getElementById('f-vehiculo').value.trim(),
+    modelo:document.getElementById('f-modelo').value.trim(),
+    chofer:document.getElementById('f-chofer').value.trim(),
+    carnet_venc:document.getElementById('f-carnet').value||''
+  };
+  DOCS.forEach(d=>{
+    payload[d.key+'_ultima']=document.getElementById('fd-'+d.key+'-ult').value||'';
+    payload[d.key+'_prox']=document.getElementById('fd-'+d.key+'-prox').value||'';
+  });
+  try{
+    if(editandoId) await gs({action:'actualizar',tabla:TABLA,id:editandoId,datos:JSON.stringify(payload)});
+    else           await gs({action:'insertar',tabla:TABLA,datos:JSON.stringify(payload)});
+    cerrarModal(); cargar();
+  }catch(e){ mostrarErr('Error: '+e.message); }
+}
+async function eliminar(id){
+  if(!confirm('¿Eliminar este vehículo?'))return;
+  try{ await gs({action:'eliminar',tabla:TABLA,id}); cargar(); }catch(e){ alert('Error: '+e.message); }
+}
+function mostrarErr(t){ const el=document.getElementById('modal-err'); el.textContent=t; el.style.display='block'; }
+
+cargar();
 </script>
+</body>
+</html>
 </body>
 </html>
