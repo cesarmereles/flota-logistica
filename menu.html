@@ -384,14 +384,15 @@
                 let vencidos = 0, porVencer = 0;
                 const DOCS = ['bromatologia_prox','rto_prox','manipulacion_prox','habilitacion_prox','seguro_prox','carnet_venc'];
 
+                // Contar VEHÍCULOS con problemas, no documentos individuales
                 (venc || []).forEach(v => {
-                    DOCS.forEach(d => {
-                        if (v[d]) {
-                            const diff = Math.ceil((new Date(v[d].substring(0,10)+'T00:00:00') - hoy) / 86400000);
-                            if (diff < 0) vencidos++;
-                            else if (diff <= 30) porVencer++;
-                        }
-                    });
+                    const diffs = DOCS.map(d => {
+                        if (!v[d]) return null;
+                        return Math.ceil((new Date(v[d].substring(0,10)+'T00:00:00') - hoy) / 86400000);
+                    }).filter(x => x !== null);
+                    const min = diffs.length ? Math.min(...diffs) : null;
+                    if (min !== null && min < 0)       vencidos++;
+                    else if (min !== null && min <= 30) porVencer++;
                 });
 
                 document.getElementById('statVehiculos').textContent = (venc || []).length || '0';
@@ -402,7 +403,7 @@
                 if (vencidos > 0) {
                     const badge = document.createElement('div');
                     badge.className = 'alert-badge';
-                    badge.textContent = '⚠ ' + vencidos + ' vencidos';
+                    badge.textContent = '⚠ ' + vencidos + (vencidos === 1 ? ' vehículo' : ' vehículos');
                     document.getElementById('cardVencimientos').appendChild(badge);
                 }
             } catch(e) {
