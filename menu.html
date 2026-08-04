@@ -384,15 +384,17 @@
                 let vencidos = 0, porVencer = 0;
                 const DOCS = ['bromatologia_prox','rto_prox','manipulacion_prox','habilitacion_prox','seguro_prox','carnet_venc'];
 
-                // Contar VEHÍCULOS con problemas, no documentos individuales
+                // Contar VEHÍCULOS: vencido = al menos 1 doc con diff < 0
+                // porVencer = al menos 1 doc entre 0 y 30 días (y ninguno vencido)
                 (venc || []).forEach(v => {
                     const diffs = DOCS.map(d => {
                         if (!v[d]) return null;
                         return Math.ceil((new Date(v[d].substring(0,10)+'T00:00:00') - hoy) / 86400000);
                     }).filter(x => x !== null);
-                    const min = diffs.length ? Math.min(...diffs) : null;
-                    if (min !== null && min < 0)       vencidos++;
-                    else if (min !== null && min <= 30) porVencer++;
+                    const tieneVencido  = diffs.some(d => d < 0);
+                    const tienePorVencer = diffs.some(d => d >= 0 && d <= 30);
+                    if (tieneVencido)       vencidos++;
+                    else if (tienePorVencer) porVencer++;
                 });
 
                 document.getElementById('statVehiculos').textContent = (venc || []).length || '0';
