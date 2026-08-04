@@ -402,6 +402,10 @@
                 document.getElementById('statPorVencer').textContent = porVencer;
                 document.getElementById('statRegistros').textContent = (registros || []).length || '0';
 
+                // Quitar badge anterior antes de agregar uno nuevo (evita duplicados al refrescar)
+                const badgeExistente = document.querySelector('#cardVencimientos .alert-badge');
+                if (badgeExistente) badgeExistente.remove();
+
                 if (vencidos > 0) {
                     const badge = document.createElement('div');
                     badge.className = 'alert-badge';
@@ -414,6 +418,15 @@
         }
 
         cargarStats();
+
+        // Refrescar solo automáticamente cada 60s, así las tarjetas quedan al día
+        // sin depender de recargar la página a mano.
+        setInterval(cargarStats, 60000);
+
+        // Refrescar también al volver a esta pestaña (por si alguien la dejó abierta)
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) cargarStats();
+        });
     </script>
 </body>
 </html>
