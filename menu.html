@@ -343,61 +343,70 @@
                 </ul>
                 <span class="module-btn">Ingresar →</span>
             </a>
+
+            <!-- Respaldo -->
+            <a href="respaldo.html" class="module-card" style="--card-color: #f59e0b">
+                <span class="module-icon">💾</span>
+                <div class="module-title">Respaldo</div>
+                <p class="module-desc">Descargá una copia completa de todos los datos en un archivo ZIP.</p>
+                <ul class="module-features">
+                    <li>Exporta las 4 tablas en CSV</li>
+                    <li>Archivo ZIP con fecha</li>
+                    <li>Guardalo en Google Drive</li>
+                </ul>
+                <span class="module-btn">Descargar →</span>
+            </a>
         </div>
 
         <div class="footer">
-            Sistema de Gestión de Flota · Todos los datos guardados en Supabase
+            Sistema de Gestión de Flota · Datos guardados en Google Sheets
         </div>
     </div>
 
-    <!-- Supabase CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        const SUPABASE_URL = 'https://lxiqofqikkxoyssdabrs.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable_7qTJ-YugXFXcNahAuVg90g_zzEvICpU';
-        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const GS_URL = 'https://script.google.com/macros/s/AKfycbzCEJXy1S4lnwHLnNuWfnIdajgxuJTcBk6EHkVx7EM-hYvsDqu2vTtU_etLC1XAFNhBYw/exec';
+
+        async function gs(params) {
+            const r = await fetch(GS_URL + '?' + new URLSearchParams(params));
+            const j = await r.json();
+            if (!j.ok) throw new Error(j.error);
+            return j.data;
+        }
 
         async function cargarStats() {
             try {
-                // Total cargas combustible
-                const { data: cargas } = await sb.from('registros').select('id', { count: 'exact', head: true });
+                const [registros, venc] = await Promise.all([
+                    gs({action:'leer', tabla:'Registros'}),
+                    gs({action:'leer', tabla:'Vencimientos'})
+                ]);
 
-                // Vencimientos
-                const { data: venc } = await sb.from('vencimientos').select('*');
-                const hoy = new Date();
-                let vencidos = 0, porVencer = 0, vehiculosSet = new Set();
+                const hoy = new Date(); hoy.setHours(0,0,0,0);
+                let vencidos = 0, porVencer = 0;
+                const DOCS = ['bromatologia_prox','rto_prox','manipulacion_prox','habilitacion_prox','seguro_prox','carnet_venc'];
 
-                if (venc) {
-                    venc.forEach(v => {
-                        vehiculosSet.add(v.patente);
-                        const docs = ['bromatologia_prox','rto_prox','manipulacion_prox','habilitacion_prox','seguro_prox','carnet_prox'];
-                        docs.forEach(d => {
-                            if (v[d]) {
-                                const diff = Math.ceil((new Date(v[d]) - hoy) / 86400000);
-                                if (diff < 0) vencidos++;
-                                else if (diff <= 30) porVencer++;
-                            }
-                        });
+                (venc || []).forEach(v => {
+                    DOCS.forEach(d => {
+                        if (v[d]) {
+                            const diff = Math.ceil((new Date(v[d].substring(0,10)+'T00:00:00') - hoy) / 86400000);
+                            if (diff < 0) vencidos++;
+                            else if (diff <= 30) porVencer++;
+                        }
                     });
-                }
+                });
 
-                document.getElementById('statVehiculos').textContent = vehiculosSet.size || '0';
-                document.getElementById('statVencidos').textContent = vencidos;
+                document.getElementById('statVehiculos').textContent = (venc || []).length || '0';
+                document.getElementById('statVencidos').textContent  = vencidos;
                 document.getElementById('statPorVencer').textContent = porVencer;
+                document.getElementById('statRegistros').textContent = (registros || []).length || '0';
 
-                // Cargas combustible
-                const { count } = await sb.from('registros').select('*', { count: 'exact', head: true });
-                document.getElementById('statRegistros').textContent = count || '0';
-
-                // Mostrar badge si hay vencidos
                 if (vencidos > 0) {
                     const badge = document.createElement('div');
                     badge.className = 'alert-badge';
-                    badge.textContent = `⚠ ${vencidos} vencidos`;
+                    badge.textContent = '⚠ ' + vencidos + ' vencidos';
                     document.getElementById('cardVencimientos').appendChild(badge);
                 }
             } catch(e) {
-                console.log('Stats no disponibles aún');
+                console.log('Stats no disponibles:', e.message);
             }
         }
 

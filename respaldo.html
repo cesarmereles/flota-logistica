@@ -211,141 +211,100 @@
             <p class="note">Se descarga un archivo <strong>respaldo-flota-FECHA.zip</strong> con un CSV por cada tabla. Lo podés abrir con Excel y conviene guardarlo en Google Drive.</p>
         </div>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <script>
-        const SUPABASE_URL = 'https://lxiqofqikkxoyssdabrs.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable_7qTJ-YugXFXcNahAuVg90g_zzEvICpU';
-        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-        // Tablas a respaldar: [nombre en la base, etiqueta visible]
+        const GS_URL = 'https://script.google.com/macros/s/AKfycbzCEJXy1S4lnwHLnNuWfnIdajgxuJTcBk6EHkVx7EM-hYvsDqu2vTtU_etLC1XAFNhBYw/exec';
         const TABLAS = [
-            ['registros',         'Cargas de combustible'],
-            ['vencimientos',      'Vencimientos / documentación'],
+            ['Registros',         'Cargas de combustible'],
+            ['Vencimientos',      'Vencimientos / documentación'],
             ['vehiculos_service', 'Vehículos (service)'],
             ['services',          'Historial de services'],
         ];
 
-        const $ = (id) => document.getElementById(id);
+        const $ = id => document.getElementById(id);
 
-        // Trae TODAS las filas de una tabla, paginando de a 1000 (límite de Supabase)
         async function traerTodo(tabla) {
-            const pageSize = 1000;
-            let desde = 0;
-            let todo = [];
-            while (true) {
-                const { data, error } = await sb
-                    .from(tabla)
-                    .select('*')
-                    .range(desde, desde + pageSize - 1);
-                if (error) throw error;
-                todo = todo.concat(data || []);
-                if (!data || data.length < pageSize) break;
-                desde += pageSize;
-            }
-            return todo;
+            const r = await fetch(GS_URL + '?action=leer&tabla=' + tabla);
+            const j = await r.json();
+            if (!j.ok) throw new Error(j.error);
+            return j.data || [];
         }
 
-        // Convierte un array de objetos a texto CSV (con escape correcto)
         function aCSV(filas) {
-            if (!filas || filas.length === 0) return '';
-            const cols = new Set();
-            filas.forEach(f => Object.keys(f).forEach(k => cols.add(k)));
-            const columnas = Array.from(cols);
-
-            const esc = (v) => {
-                if (v === null || v === undefined) return '';
-                let s = (typeof v === 'object') ? JSON.stringify(v) : String(v);
-                if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+            if (!filas || !filas.length) return '';
+            const cols = [...new Set(filas.flatMap(f => Object.keys(f)))];
+            const esc = v => {
+                if (v == null) return '';
+                let s = typeof v === 'object' ? JSON.stringify(v) : String(v);
+                if (/[",
+]/.test(s)) s = '"' + s.replace(/"/g,'""') + '"';
                 return s;
             };
-
-            const lineas = [columnas.join(',')];
-            filas.forEach(f => lineas.push(columnas.map(c => esc(f[c])).join(',')));
-            // \uFEFF (BOM) para que Excel respete los acentos (ñ, á, etc.)
-            return '\uFEFF' + lineas.join('\r\n');
+            return '﻿' + [cols.join(','), ...filas.map(f => cols.map(c => esc(f[c])).join(','))].join('
+');
         }
 
         function fechaHoy() {
-            const d = new Date();
-            const p = (n) => String(n).padStart(2, '0');
-            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+            const d = new Date(), p = n => String(n).padStart(2,'0');
+            return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
         }
 
         function renderEstado(estados) {
-            $('statusList').innerHTML = estados.map(e => {
-                let cls = 'pending', txt = e.estado;
-                if (e.estado === 'ok')  { cls = 'ok';  txt = `${e.filas} filas ✓`; }
-                if (e.estado === 'err') { cls = 'err'; txt = 'error ✕'; }
-                if (e.estado === 'pendiente') txt = 'esperando…';
-                if (e.estado === 'cargando')  txt = 'descargando…';
-                return `<li class="status-item"><span class="label">${e.label}</span><span class="right ${cls}">${txt}</span></li>`;
+            .innerHTML = estados.map(e => {
+                let cls='pending', txt=e.estado;
+                if (e.estado==='ok')  { cls='ok';  txt=e.filas+' filas ✓'; }
+                if (e.estado==='err') { cls='err'; txt='error ✕'; }
+                if (e.estado==='pendiente') txt='esperando…';
+                if (e.estado==='cargando')  txt='descargando…';
+                return '<li class="status-item"><span class="label">'+e.label+'</span><span class="right '+cls+'">'+txt+'</span></li>';
             }).join('');
         }
 
         async function hacerRespaldo() {
-            const btn = $('btnBackup');
-            const result = $('result');
-            result.className = 'result';
-            btn.disabled = true;
-            $('btnIcon').outerHTML = '<span class="spinner" id="btnIcon"></span>';
-            $('btnText').textContent = 'Generando respaldo…';
+            const btn=, result=;
+            result.className='result'; btn.disabled=true;
+            .outerHTML='<span class="spinner" id="btnIcon"></span>';
+            .textContent='Generando respaldo…';
 
-            const estados = TABLAS.map(([t, label]) => ({ tabla: t, label, estado: 'pendiente', filas: 0 }));
+            const estados=TABLAS.map(([t,label])=>({tabla:t,label,estado:'pendiente',filas:0}));
             renderEstado(estados);
 
-            const zip = new JSZip();
-            let totalFilas = 0;
-            let huboError = false;
-            const errores = [];
+            const zip=new JSZip(); let totalFilas=0, huboError=false; const errores=[];
 
-            for (let i = 0; i < TABLAS.length; i++) {
-                const [tabla, label] = TABLAS[i];
-                estados[i].estado = 'cargando';
-                renderEstado(estados);
+            for (let i=0; i<TABLAS.length; i++) {
+                const [tabla,label]=TABLAS[i];
+                estados[i].estado='cargando'; renderEstado(estados);
                 try {
-                    const filas = await traerTodo(tabla);
-                    zip.file(`${tabla}.csv`, aCSV(filas));
-                    estados[i].estado = 'ok';
-                    estados[i].filas = filas.length;
-                    totalFilas += filas.length;
-                } catch (e) {
-                    huboError = true;
-                    estados[i].estado = 'err';
-                    errores.push(`${label}: ${e.message || e}`);
-                    zip.file(`${tabla}_ERROR.txt`, `No se pudo respaldar esta tabla.\n${e.message || e}`);
+                    const filas=await traerTodo(tabla);
+                    zip.file(tabla+'.csv', aCSV(filas));
+                    estados[i].estado='ok'; estados[i].filas=filas.length; totalFilas+=filas.length;
+                } catch(e) {
+                    huboError=true; estados[i].estado='err';
+                    errores.push(label+': '+(e.message||e));
+                    zip.file(tabla+'_ERROR.txt','No se pudo respaldar.
+'+(e.message||e));
                 }
                 renderEstado(estados);
             }
 
             try {
-                const nombre = `respaldo-flota-${fechaHoy()}.zip`;
-                const blob = await zip.generateAsync({ type: 'blob' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = nombre;
-                a.click();
-                URL.revokeObjectURL(url);
+                const nombre='respaldo-flota-'+fechaHoy()+'.zip';
+                const blob=await zip.generateAsync({type:'blob'});
+                const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+                a.download=nombre; a.click(); URL.revokeObjectURL(a.href);
 
-                if (huboError) {
-                    result.className = 'result err show';
-                    result.innerHTML = `Respaldo descargado, pero con avisos:<br>${errores.join('<br>')}<br><br>El archivo <strong>${nombre}</strong> tiene lo que sí se pudo descargar (${totalFilas} filas en total).`;
-                } else {
-                    result.className = 'result ok show';
-                    result.innerHTML = `✓ Listo. Se descargó <strong>${nombre}</strong> con ${totalFilas} filas en total.<br>Guardalo en Google Drive y ya estás cubierto.`;
-                }
-            } catch (e) {
-                result.className = 'result err show';
-                result.innerHTML = `No se pudo generar el ZIP: ${e.message || e}`;
+                result.className='result '+(huboError?'err':'ok')+' show';
+                result.innerHTML=huboError
+                    ?'Respaldo con avisos:<br>'+errores.join('<br>')+'<br><br>Archivo <strong>'+nombre+'</strong> descargado ('+totalFilas+' filas).'
+                    :'✓ Listo. Se descargó <strong>'+nombre+'</strong> con '+totalFilas+' filas.<br>Guardalo en Google Drive.';
+            } catch(e) {
+                result.className='result err show';
+                result.innerHTML='No se pudo generar el ZIP: '+(e.message||e);
             }
 
-            btn.disabled = false;
-            const sp = $('btnIcon');
-            if (sp) sp.outerHTML = '<span id="btnIcon">⬇</span>';
-            $('btnText').textContent = 'Descargar respaldo de nuevo';
+            btn.disabled=false;
+            const sp=; if(sp) sp.outerHTML='<span id="btnIcon">⬇</span>';
+            .textContent='Descargar respaldo de nuevo';
         }
-    </script>
-</body>
+    </script></body>
 </html>

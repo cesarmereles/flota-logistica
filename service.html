@@ -1,402 +1,614 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Service · Flota</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
-<style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{background:#0a0e17;color:#f1f5f9;font-family:'Barlow',sans-serif;min-height:100vh}
-input,select,textarea{background:#1a2234;color:#f1f5f9;border:1px solid #1f2d45;border-radius:8px;padding:8px 12px;width:100%;font-size:14px;outline:none;font-family:'Barlow',sans-serif}
-input:focus,select:focus,textarea:focus{border-color:#22c55e}
-select option{background:#1a2234}
-label{font-size:12px;color:#64748b;display:block;margin-bottom:4px;margin-top:8px;font-weight:500}
-.badge-rojo{background:#ef4444;color:#fff;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
-.badge-amarillo{background:#f59e0b;color:#000;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
-.badge-verde{background:#22c55e;color:#000;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
-.badge-gris{background:#475569;color:#fff;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
-.badge-azul{background:#3b82f6;color:#fff;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
-.tab{padding:8px 20px;border-radius:8px;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:1px solid #1f2d45;background:#1a2234;color:#64748b;transition:all .2s}
-.tab.active{background:#22c55e;color:#000;border-color:#22c55e}
-.btn-grn{background:#22c55e;color:#000;border:none;border-radius:8px;padding:10px 22px;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
-.btn-grn:hover{opacity:.85}
-.btn-sec{background:#1a2234;color:#f1f5f9;border:1px solid #1f2d45;border-radius:8px;padding:10px 22px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;cursor:pointer}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{background:#1a2234;color:#64748b;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:10px 12px;text-align:left;white-space:nowrap}
-td{padding:10px 12px;border-bottom:1px solid #1f2d45;vertical-align:middle}
-.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal-box{background:#111827;border:1px solid #1f2d45;border-radius:16px;padding:28px;width:100%;max-width:600px;max-height:92vh;overflow-y:auto}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:#1e293b}::-webkit-scrollbar-thumb{background:#22c55e;border-radius:3px}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service · Flota</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { background: #0a0e17; font-family: 'Barlow', sans-serif; color: #f1f5f9; }
+        ::-webkit-scrollbar { height: 6px; width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #22c55e; border-radius: 3px; }
+        .tab-btn { transition: all 0.2s; }
+        input, select, textarea {
+            background: #1a2234 !important;
+            border: 1px solid #1f2d45 !important;
+            color: #f1f5f9 !important;
+            border-radius: 8px;
+            padding: 8px 12px;
+            width: 100%;
+            font-size: 14px;
+            outline: none;
+        }
+        input:focus, select:focus, textarea:focus { border-color: #22c55e !important; }
+        select option { background: #1a2234; }
+        .badge-rojo    { background:#ef4444;color:white;  padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700; }
+        .badge-amarillo{ background:#f59e0b;color:black;  padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700; }
+        .badge-verde   { background:#22c55e;color:black;  padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700; }
+        .badge-gris    { background:#475569;color:white;  padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700; }
+        .badge-azul    { background:#3b82f6;color:white;  padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700; }
+    </style>
 </head>
 <body>
+<div id="root"></div>
+<script type="text/babel">
 
-<div style="max-width:1300px;margin:0 auto;padding:24px 16px">
-  <a href="menu.html" style="color:#64748b;text-decoration:none;font-size:13px;display:inline-block;margin-bottom:8px">← Menú principal</a>
-  <h1 style="font-family:'Barlow Condensed',sans-serif;font-size:42px;font-weight:800;text-transform:uppercase;color:#22c55e">🔧 Service</h1>
-  <p id="subtitulo" style="color:#64748b;font-size:14px;margin-top:4px">Cargando...</p>
+// =============================================
+// CONFIGURACIÓN SUPABASE
+// =============================================
+const SUPABASE_URL = 'https://lxiqofqikkxoyssdabrs.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_7qTJ-YugXFXcNahAuVg90g_zzEvICpU';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  <div id="alertas" style="display:none;margin:16px 0;padding:14px;border-radius:10px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3)">
-    <span style="color:#f87171;font-weight:700;font-size:13px">⚠ SERVICE PRÓXIMO: </span>
-    <span id="alertas-txt" style="color:#fca5a5;font-size:13px"></span>
-  </div>
+// =============================================
+// SQL PARA CREAR TABLAS EN SUPABASE:
+//
+// CREATE TABLE vehiculos_service (
+//   id SERIAL PRIMARY KEY,
+//   patente TEXT NOT NULL UNIQUE,
+//   marca TEXT, modelo TEXT, anio INTEGER,
+//   n_chasis TEXT, n_motor TEXT, color TEXT,
+//   fecha_compra DATE, km_actual INTEGER,
+//   proximo_service_km INTEGER,
+//   observaciones TEXT,
+//   created_at TIMESTAMP DEFAULT NOW()
+// );
+//
+// CREATE TABLE services (
+//   id SERIAL PRIMARY KEY,
+//   patente TEXT NOT NULL,
+//   fecha DATE NOT NULL,
+//   km INTEGER,
+//   tipo TEXT,
+//   detalle TEXT,
+//   taller TEXT,
+//   costo REAL,
+//   proximo_service_km INTEGER,
+//   proxima_fecha DATE,
+//   observaciones TEXT,
+//   created_at TIMESTAMP DEFAULT NOW()
+// );
+// =============================================
 
-  <div style="display:flex;gap:8px;margin:20px 0">
-    <button class="tab active" id="tab-v" onclick="showTab('vehiculos')">🚛 Vehículos</button>
-    <button class="tab" id="tab-s" onclick="showTab('services')">🔧 Historial de Services</button>
-  </div>
-
-  <!-- VEHICULOS -->
-  <div id="panel-vehiculos">
-    <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
-      <button class="btn-grn" onclick="abrirModalV()">+ Agregar Vehículo</button>
-    </div>
-    <div id="loading-v" style="text-align:center;padding:48px;color:#64748b">Cargando...</div>
-    <div id="grid-v" style="display:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px"></div>
-  </div>
-
-  <!-- SERVICES -->
-  <div id="panel-services" style="display:none">
-    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;justify-content:space-between;align-items:center">
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <select id="fil-patente" onchange="render()" style="width:auto;min-width:180px">
-          <option value="">Todos los vehículos</option>
-        </select>
-        <select id="fil-tipo" onchange="render()" style="width:auto;min-width:140px">
-          <option value="">Todos los tipos</option>
-          <option>Service</option><option>Reparación</option><option>Preventivo</option>
-          <option>Correctivo</option><option>Neumáticos</option><option>Frenos</option>
-          <option>Eléctrico</option><option>Otro</option>
-        </select>
-      </div>
-      <button class="btn-grn" onclick="abrirModalS()">+ Registrar Service</button>
-    </div>
-    <div id="loading-s" style="text-align:center;padding:48px;color:#64748b">Cargando...</div>
-    <div style="background:#111827;border:1px solid #1f2d45;border-radius:12px;overflow:hidden;overflow-x:auto;display:none" id="wrap-s">
-      <table>
-        <thead><tr>
-          <th>Fecha</th><th>Patente</th><th>KM</th><th>Tipo</th><th>Detalle</th>
-          <th>Taller</th><th>Costo</th><th>Próx. KM</th><th>Próx. Fecha</th><th>Acciones</th>
-        </tr></thead>
-        <tbody id="tbody-s"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Vehículo -->
-<div class="modal-bg" id="modal-v" style="display:none">
-  <div class="modal-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
-      <h2 id="titulo-v" style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;text-transform:uppercase;color:#22c55e">Nuevo Vehículo</h2>
-      <button onclick="cerrarV()" style="background:none;border:none;color:#64748b;font-size:28px;cursor:pointer">×</button>
-    </div>
-    <div id="err-v" style="display:none;background:rgba(239,68,68,.15);color:#f87171;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px"></div>
-    <div class="g2">
-      <div><label>Patente *</label><input id="vf-patente" placeholder="AF467DO"></div>
-      <div><label>Marca</label><input id="vf-marca" placeholder="Mercedes"></div>
-      <div><label>Modelo</label><input id="vf-modelo" placeholder="Sprinter"></div>
-      <div><label>Año</label><input type="number" id="vf-anio" placeholder="2020"></div>
-      <div><label>Color</label><input id="vf-color" placeholder="Blanco"></div>
-      <div><label>N° Chasis</label><input id="vf-chasis"></div>
-      <div><label>N° Motor</label><input id="vf-motor"></div>
-      <div><label>Fecha Compra</label><input type="date" id="vf-compra"></div>
-      <div><label>KM Actual</label><input type="number" id="vf-km" placeholder="0"></div>
-      <div><label>Próx. Service KM</label><input type="number" id="vf-proxkm" placeholder="0"></div>
-    </div>
-    <div style="margin-top:10px"><label>Observaciones</label><textarea id="vf-obs" rows="2" style="resize:none"></textarea></div>
-    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
-      <button class="btn-sec" onclick="cerrarV()">Cancelar</button>
-      <button class="btn-grn" onclick="guardarV()">Guardar</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Service -->
-<div class="modal-bg" id="modal-s" style="display:none">
-  <div class="modal-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
-      <h2 id="titulo-s" style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;text-transform:uppercase;color:#22c55e">Nuevo Service</h2>
-      <button onclick="cerrarS()" style="background:none;border:none;color:#64748b;font-size:28px;cursor:pointer">×</button>
-    </div>
-    <div id="err-s" style="display:none;background:rgba(239,68,68,.15);color:#f87171;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px"></div>
-    <div class="g2">
-      <div><label>Patente *</label><select id="sf-patente"><option value="">Seleccionar...</option></select></div>
-      <div><label>Fecha *</label><input type="date" id="sf-fecha"></div>
-      <div><label>Kilometraje</label><input type="number" id="sf-km" placeholder="0"></div>
-      <div><label>Tipo</label>
-        <select id="sf-tipo">
-          <option>Service</option><option>Reparación</option><option>Preventivo</option>
-          <option>Correctivo</option><option>Neumáticos</option><option>Frenos</option>
-          <option>Eléctrico</option><option>Otro</option>
-        </select>
-      </div>
-      <div><label>Taller / Mecánico</label><input id="sf-taller" placeholder="Nombre del taller"></div>
-      <div><label>Costo ($)</label><input type="number" id="sf-costo" placeholder="0"></div>
-      <div><label>Próximo Service KM</label><input type="number" id="sf-proxkm" placeholder="0"></div>
-      <div><label>Próxima Fecha</label><input type="date" id="sf-proxfecha"></div>
-    </div>
-    <div style="margin-top:10px"><label>Detalle del trabajo</label><textarea id="sf-detalle" rows="2" style="resize:none" placeholder="Descripción..."></textarea></div>
-    <div style="margin-top:10px"><label>Observaciones</label><textarea id="sf-obs" rows="2" style="resize:none"></textarea></div>
-    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px">
-      <button class="btn-sec" onclick="cerrarS()">Cancelar</button>
-      <button class="btn-grn" onclick="guardarS()">Guardar</button>
-    </div>
-  </div>
-</div>
-
-<script>
-const GS_URL = 'https://script.google.com/macros/s/AKfycbzCEJXy1S4lnwHLnNuWfnIdajgxuJTcBk6EHkVx7EM-hYvsDqu2vTtU_etLC1XAFNhBYw/exec';
-let vehiculos=[], services=[], editV=null, editS=null;
-
-async function gs(p){
-  const r=await fetch(GS_URL+'?'+new URLSearchParams(p));
-  const j=await r.json(); if(!j.ok)throw new Error(j.error); return j.data;
+// Helpers
+function diasHastaFecha(fechaStr) {
+    if (!fechaStr) return null;
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    return Math.ceil((new Date(fechaStr + 'T00:00:00') - hoy) / 86400000);
 }
 
-function diasHasta(f){
-  if(!f)return null; const hoy=new Date(); hoy.setHours(0,0,0,0);
-  return Math.ceil((new Date(f.substring(0,10)+'T00:00:00')-hoy)/86400000);
-}
-function badgeKm(actual,prox){
-  if(!prox)return '<span class="badge-gris">Sin datos</span>';
-  const d=(parseInt(prox)||0)-(parseInt(actual)||0);
-  if(d<0)return '<span class="badge-rojo">Vencido '+Math.abs(d).toLocaleString()+' km</span>';
-  if(d<=500)return '<span class="badge-rojo">'+d.toLocaleString()+' km ⚠</span>';
-  if(d<=2000)return '<span class="badge-amarillo">'+d.toLocaleString()+' km</span>';
-  return '<span class="badge-verde">'+d.toLocaleString()+' km</span>';
-}
-function badgeFecha(f){
-  const d=diasHasta(f); if(d===null)return '<span class="badge-gris">Sin fecha</span>';
-  if(d<0)return '<span class="badge-rojo">Vencido '+Math.abs(d)+'d</span>';
-  if(d<=15)return '<span class="badge-rojo">'+d+'d ⚠</span>';
-  if(d<=30)return '<span class="badge-amarillo">'+d+'d</span>';
-  return '<span class="badge-verde">'+d+'d</span>';
+function BadgeKm({ kmActual, kmProximo }) {
+    if (!kmProximo) return <span className="badge-gris">Sin datos</span>;
+    const diff = kmProximo - (kmActual || 0);
+    if (diff < 0)   return <span className="badge-rojo">Vencido {Math.abs(diff).toLocaleString()} km</span>;
+    if (diff <= 500) return <span className="badge-rojo">{diff.toLocaleString()} km ⚠</span>;
+    if (diff <= 2000) return <span className="badge-amarillo">{diff.toLocaleString()} km</span>;
+    return <span className="badge-verde">{diff.toLocaleString()} km</span>;
 }
 
-async function cargar(){
-  try{
-    [vehiculos,services]=await Promise.all([
-      gs({action:'leer',tabla:'vehiculos_service'}),
-      gs({action:'leer',tabla:'services'})
-    ]);
-    vehiculos.sort((a,b)=>(a.patente||'').localeCompare(b.patente||''));
-    services.sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
-    document.getElementById('subtitulo').textContent=vehiculos.length+' vehículos · '+services.length+' services registrados';
-    renderAlertas(); renderVehiculos(); render();
-    poblarSelectPatentes();
-  }catch(e){
-    document.getElementById('loading-v').textContent='Error al cargar: '+e.message;
-  }
+function BadgeFecha({ fecha }) {
+    const dias = diasHastaFecha(fecha);
+    if (dias === null) return <span className="badge-gris">Sin fecha</span>;
+    if (dias < 0)   return <span className="badge-rojo">Vencido {Math.abs(dias)}d</span>;
+    if (dias <= 15)  return <span className="badge-rojo">{dias}d ⚠</span>;
+    if (dias <= 30)  return <span className="badge-amarillo">{dias}d</span>;
+    return <span className="badge-verde">{dias}d</span>;
 }
 
-function poblarSelectPatentes(){
-  const opts='<option value="">Todos los vehículos</option>'+vehiculos.map(v=>`<option value="${v.patente}">${v.patente} — ${v.marca||''} ${v.modelo||''}</option>`).join('');
-  document.getElementById('fil-patente').innerHTML=opts;
-  document.getElementById('sf-patente').innerHTML='<option value="">Seleccionar...</option>'+vehiculos.map(v=>`<option value="${v.patente}">${v.patente} — ${v.marca||''} ${v.modelo||''}</option>`).join('');
-}
+// =============================================
+// FORMULARIOS VACÍOS
+// =============================================
+const VEHICULO_VACIO = {
+    patente:'', marca:'', modelo:'', anio:'', n_chasis:'', n_motor:'',
+    color:'', fecha_compra:'', km_actual:'', proximo_service_km:'', observaciones:''
+};
+const SERVICE_VACIO = {
+    patente:'', fecha:'', km:'', tipo:'Service', detalle:'', taller:'',
+    costo:'', proximo_service_km:'', proxima_fecha:'', observaciones:''
+};
 
-function renderAlertas(){
-  const al=vehiculos.filter(v=>v.proximo_service_km&&((parseInt(v.proximo_service_km)||0)-(parseInt(v.km_actual)||0))<=2000);
-  if(!al.length)return;
-  document.getElementById('alertas').style.display='block';
-  document.getElementById('alertas-txt').innerHTML=al.map(v=>`<span class="badge-rojo" style="margin-right:6px">${v.patente} — quedan ${((parseInt(v.proximo_service_km)||0)-(parseInt(v.km_actual)||0)).toLocaleString()} km</span>`).join('');
-}
+// =============================================
+// COMPONENTE PRINCIPAL
+// =============================================
+function App() {
+    const [pestana, setPestana] = React.useState('vehiculos');
+    const [vehiculos, setVehiculos] = React.useState([]);
+    const [services, setServices] = React.useState([]);
+    const [cargando, setCargando] = React.useState(true);
 
-function renderVehiculos(){
-  const grid=document.getElementById('grid-v');
-  document.getElementById('loading-v').style.display='none';
-  grid.style.display='grid';
-  if(!vehiculos.length){ grid.innerHTML='<p style="color:#64748b;padding:40px;text-align:center">No hay vehículos registrados</p>'; return; }
-  grid.innerHTML=vehiculos.map(v=>{
-    const ultS=services.filter(s=>s.patente===v.patente).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
-    return `<div style="background:#111827;border:1px solid #1f2d45;border-radius:12px;padding:20px">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
-        <div>
-          <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:#22c55e">${v.patente}</div>
-          <div style="font-weight:600;color:#f1f5f9">${v.marca||''} ${v.modelo||''} ${v.anio?'('+v.anio+')':''}</div>
-          ${v.color?'<div style="color:#64748b;font-size:12px">'+v.color+'</div>':''}
-        </div>
-        <div>${badgeKm(v.km_actual,v.proximo_service_km)}</div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;margin-bottom:10px">
-        <div><span style="color:#475569">KM actual: </span><span style="color:#cbd5e1">${v.km_actual?parseInt(v.km_actual).toLocaleString()+' km':'—'}</span></div>
-        <div><span style="color:#475569">Próx. service: </span><span style="color:#cbd5e1">${v.proximo_service_km?parseInt(v.proximo_service_km).toLocaleString()+' km':'—'}</span></div>
-        ${v.n_chasis?'<div><span style="color:#475569">Chasis: </span><span style="color:#cbd5e1">'+v.n_chasis+'</span></div>':''}
-        ${v.n_motor?'<div><span style="color:#475569">Motor: </span><span style="color:#cbd5e1">'+v.n_motor+'</span></div>':''}
-      </div>
-      ${ultS?'<div style="font-size:12px;padding:8px;border-radius:8px;background:#0f172a;margin-bottom:10px"><span style="color:#475569">Último service: </span><span style="color:#94a3b8">'+ultS.fecha+' — '+ultS.tipo+(ultS.taller?' · '+ultS.taller:'')+'</span></div>':''}
-      <div style="display:flex;gap:6px">
-        <button onclick="abrirModalS('${v.patente}')" style="flex:1;background:#22c55e;color:#000;border:none;border-radius:8px;padding:6px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;cursor:pointer">+ Nuevo Service</button>
-        <button onclick="abrirEditV(${v.id})" style="background:rgba(59,130,246,.2);color:#60a5fa;border:1px solid rgba(59,130,246,.3);padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer">Editar</button>
-        <button onclick="eliminarV(${v.id})" style="background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.3);padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer">✕</button>
-      </div>
-    </div>`;
-  }).join('');
-}
+    // Modales
+    const [modalVehiculo, setModalVehiculo] = React.useState(false);
+    const [modalService, setModalService]   = React.useState(false);
+    const [formVehiculo, setFormVehiculo]   = React.useState(VEHICULO_VACIO);
+    const [formService, setFormService]     = React.useState(SERVICE_VACIO);
+    const [editandoV, setEditandoV]         = React.useState(null);
+    const [editandoS, setEditandoS]         = React.useState(null);
 
-function render(){
-  const fp=document.getElementById('fil-patente').value;
-  const ft=document.getElementById('fil-tipo').value;
-  const f=services.filter(s=>(!fp||s.patente===fp)&&(!ft||s.tipo===ft));
-  document.getElementById('loading-s').style.display='none';
-  document.getElementById('wrap-s').style.display='block';
-  document.getElementById('tbody-s').innerHTML=f.length===0
-    ?'<tr><td colspan="10" style="text-align:center;padding:40px;color:#64748b">Sin services registrados</td></tr>'
-    :f.map((s,i)=>{
-      const v=vehiculos.find(x=>x.patente===s.patente);
-      return `<tr style="background:${i%2===0?'#111827':'#0f172a'};border-bottom:1px solid #1f2d45">
-        <td style="color:#94a3b8;white-space:nowrap">${s.fecha||''}</td>
-        <td style="font-weight:700;color:#22c55e;white-space:nowrap">${s.patente||''}</td>
-        <td style="color:#94a3b8">${s.km?parseInt(s.km).toLocaleString():'—'}</td>
-        <td><span class="badge-azul">${s.tipo||'—'}</span></td>
-        <td style="color:#94a3b8;max-width:200px;white-space:normal">${s.detalle||'—'}</td>
-        <td style="color:#94a3b8;white-space:nowrap">${s.taller||'—'}</td>
-        <td style="color:#94a3b8;white-space:nowrap">${s.costo?'$'+parseInt(s.costo).toLocaleString():'—'}</td>
-        <td>${s.proximo_service_km?badgeKm(v&&v.km_actual,s.proximo_service_km):'—'}</td>
-        <td>${s.proxima_fecha?badgeFecha(s.proxima_fecha):'—'}</td>
-        <td style="white-space:nowrap">
-          <button onclick="abrirEditS(${s.id})" style="background:rgba(59,130,246,.2);color:#60a5fa;border:1px solid rgba(59,130,246,.3);padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;margin-right:4px">Editar</button>
-          <button onclick="eliminarS(${s.id})" style="background:rgba(239,68,68,.2);color:#f87171;border:1px solid rgba(239,68,68,.3);padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer">✕</button>
-        </td>
-      </tr>`;
-    }).join('');
-}
+    // Filtros
+    const [filtroPatente, setFiltroPatente] = React.useState('');
+    const [filtroTipo, setFiltroTipo]       = React.useState('');
+    const [error, setError]                 = React.useState('');
+    const [exito, setExito]                 = React.useState('');
 
-function showTab(t){
-  document.getElementById('panel-vehiculos').style.display=t==='vehiculos'?'block':'none';
-  document.getElementById('panel-services').style.display=t==='services'?'block':'none';
-  document.getElementById('tab-v').className='tab'+(t==='vehiculos'?' active':'');
-  document.getElementById('tab-s').className='tab'+(t==='services'?' active':'');
-}
+    React.useEffect(() => { cargarTodo(); }, []);
 
-// Modal Vehículo
-function abrirModalV(){
-  editV=null; document.getElementById('titulo-v').textContent='Nuevo Vehículo';
-  ['patente','marca','modelo','anio','color','chasis','motor','obs'].forEach(k=>{const el=document.getElementById('vf-'+k);if(el)el.value='';});
-  document.getElementById('vf-compra').value='';
-  document.getElementById('vf-km').value='';
-  document.getElementById('vf-proxkm').value='';
-  document.getElementById('err-v').style.display='none';
-  document.getElementById('modal-v').style.display='flex';
-}
-function abrirEditV(id){
-  const v=vehiculos.find(x=>String(x.id)===String(id)); if(!v)return;
-  editV=id; document.getElementById('titulo-v').textContent='Editar Vehículo';
-  document.getElementById('vf-patente').value=v.patente||'';
-  document.getElementById('vf-marca').value=v.marca||'';
-  document.getElementById('vf-modelo').value=v.modelo||'';
-  document.getElementById('vf-anio').value=v.anio||'';
-  document.getElementById('vf-color').value=v.color||'';
-  document.getElementById('vf-chasis').value=v.n_chasis||'';
-  document.getElementById('vf-motor').value=v.n_motor||'';
-  document.getElementById('vf-compra').value=(v.fecha_compra||'').substring(0,10);
-  document.getElementById('vf-km').value=v.km_actual||'';
-  document.getElementById('vf-proxkm').value=v.proximo_service_km||'';
-  document.getElementById('vf-obs').value=v.observaciones||'';
-  document.getElementById('err-v').style.display='none';
-  document.getElementById('modal-v').style.display='flex';
-}
-function cerrarV(){ document.getElementById('modal-v').style.display='none'; }
-async function guardarV(){
-  const patente=document.getElementById('vf-patente').value.trim().toUpperCase();
-  if(!patente){ mErr('err-v','La patente es obligatoria'); return; }
-  const payload={patente,marca:document.getElementById('vf-marca').value.trim(),
-    modelo:document.getElementById('vf-modelo').value.trim(),
-    anio:document.getElementById('vf-anio').value||'',
-    color:document.getElementById('vf-color').value.trim(),
-    n_chasis:document.getElementById('vf-chasis').value.trim(),
-    n_motor:document.getElementById('vf-motor').value.trim(),
-    fecha_compra:document.getElementById('vf-compra').value||'',
-    km_actual:document.getElementById('vf-km').value||'',
-    proximo_service_km:document.getElementById('vf-proxkm').value||'',
-    observaciones:document.getElementById('vf-obs').value.trim()
-  };
-  try{
-    if(editV) await gs({action:'actualizar',tabla:'vehiculos_service',id:editV,datos:JSON.stringify(payload)});
-    else      await gs({action:'insertar',tabla:'vehiculos_service',datos:JSON.stringify(payload)});
-    cerrarV(); cargar();
-  }catch(e){ mErr('err-v','Error: '+e.message); }
-}
-async function eliminarV(id){
-  const v=vehiculos.find(x=>String(x.id)===String(id));
-  if(!confirm('¿Eliminar '+v?.patente+' y todos sus services?'))return;
-  try{
-    const ss=services.filter(s=>s.patente===v?.patente);
-    for(const s of ss) await gs({action:'eliminar',tabla:'services',id:s.id});
-    await gs({action:'eliminar',tabla:'vehiculos_service',id}); cargar();
-  }catch(e){ alert('Error: '+e.message); }
-}
-
-// Modal Service
-function abrirModalS(patente=''){
-  editS=null; document.getElementById('titulo-s').textContent='Nuevo Service';
-  document.getElementById('sf-patente').value=patente;
-  ['fecha','proxfecha'].forEach(k=>document.getElementById('sf-'+k).value='');
-  ['km','costo','proxkm'].forEach(k=>document.getElementById('sf-'+k).value='');
-  document.getElementById('sf-tipo').value='Service';
-  ['taller','detalle','obs'].forEach(k=>document.getElementById('sf-'+k).value='');
-  document.getElementById('err-s').style.display='none';
-  document.getElementById('modal-s').style.display='flex';
-}
-function abrirEditS(id){
-  const s=services.find(x=>String(x.id)===String(id)); if(!s)return;
-  editS=id; document.getElementById('titulo-s').textContent='Editar Service';
-  document.getElementById('sf-patente').value=s.patente||'';
-  document.getElementById('sf-fecha').value=(s.fecha||'').substring(0,10);
-  document.getElementById('sf-km').value=s.km||'';
-  document.getElementById('sf-tipo').value=s.tipo||'Service';
-  document.getElementById('sf-taller').value=s.taller||'';
-  document.getElementById('sf-costo').value=s.costo||'';
-  document.getElementById('sf-proxkm').value=s.proximo_service_km||'';
-  document.getElementById('sf-proxfecha').value=(s.proxima_fecha||'').substring(0,10);
-  document.getElementById('sf-detalle').value=s.detalle||'';
-  document.getElementById('sf-obs').value=s.observaciones||'';
-  document.getElementById('err-s').style.display='none';
-  document.getElementById('modal-s').style.display='flex';
-}
-function cerrarS(){ document.getElementById('modal-s').style.display='none'; }
-async function guardarS(){
-  const patente=document.getElementById('sf-patente').value;
-  const fecha=document.getElementById('sf-fecha').value;
-  if(!patente||!fecha){ mErr('err-s','Patente y fecha son obligatorias'); return; }
-  const km=document.getElementById('sf-km').value;
-  const proxkm=document.getElementById('sf-proxkm').value;
-  const payload={patente,fecha,km:km||'',
-    tipo:document.getElementById('sf-tipo').value,
-    taller:document.getElementById('sf-taller').value.trim(),
-    costo:document.getElementById('sf-costo').value||'',
-    proximo_service_km:proxkm||'',
-    proxima_fecha:document.getElementById('sf-proxfecha').value||'',
-    detalle:document.getElementById('sf-detalle').value.trim(),
-    observaciones:document.getElementById('sf-obs').value.trim()
-  };
-  try{
-    if(editS) await gs({action:'actualizar',tabla:'services',id:editS,datos:JSON.stringify(payload)});
-    else{
-      await gs({action:'insertar',tabla:'services',datos:JSON.stringify(payload)});
-      // Actualizar km actual del vehículo si el km ingresado es mayor
-      if(km){
-        const v=vehiculos.find(x=>x.patente===patente);
-        if(v&&parseInt(km)>(parseInt(v.km_actual)||0)){
-          const upd={km_actual:km};
-          if(proxkm)upd.proximo_service_km=proxkm;
-          await gs({action:'actualizar',tabla:'vehiculos_service',id:v.id,datos:JSON.stringify(upd)});
-        }
-      }
+    async function cargarTodo() {
+        setCargando(true);
+        const [{ data: v }, { data: s }] = await Promise.all([
+            sb.from('vehiculos_service').select('*').order('patente'),
+            sb.from('services').select('*').order('fecha', { ascending: false })
+        ]);
+        setVehiculos(v || []);
+        setServices(s || []);
+        setCargando(false);
     }
-    cerrarS(); cargar();
-  }catch(e){ mErr('err-s','Error: '+e.message); }
-}
-async function eliminarS(id){
-  if(!confirm('¿Eliminar este service?'))return;
-  try{ await gs({action:'eliminar',tabla:'services',id}); cargar(); }catch(e){ alert('Error: '+e.message); }
+
+    // Guardar vehículo
+    async function guardarVehiculo() {
+        setError('');
+        if (!formVehiculo.patente) { setError('La patente es obligatoria'); return; }
+        const payload = { ...formVehiculo };
+        Object.keys(payload).forEach(k => { if (payload[k] === '') payload[k] = null; });
+        let err;
+        if (editandoV) {
+            ({ error: err } = await sb.from('vehiculos_service').update(payload).eq('id', editandoV));
+        } else {
+            ({ error: err } = await sb.from('vehiculos_service').insert([payload]));
+        }
+        if (err) { setError('Error: ' + err.message); return; }
+        setExito('Vehículo guardado'); setTimeout(() => setExito(''), 3000);
+        setModalVehiculo(false); setEditandoV(null); setFormVehiculo(VEHICULO_VACIO);
+        cargarTodo();
+    }
+
+    // Guardar service
+    async function guardarService() {
+        setError('');
+        if (!formService.patente || !formService.fecha) { setError('Patente y fecha son obligatorias'); return; }
+        const payload = { ...formService };
+        Object.keys(payload).forEach(k => { if (payload[k] === '') payload[k] = null; });
+        let err;
+        if (editandoS) {
+            ({ error: err } = await sb.from('services').update(payload).eq('id', editandoS));
+        } else {
+            ({ error: err } = await sb.from('services').insert([payload]));
+            // Actualizar km actual del vehículo si corresponde
+            if (!err && payload.km) {
+                const v = vehiculos.find(v => v.patente === payload.patente);
+                if (v && payload.km > (v.km_actual || 0)) {
+                    const upd = { km_actual: payload.km };
+                    if (payload.proximo_service_km) upd.proximo_service_km = payload.proximo_service_km;
+                    await sb.from('vehiculos_service').update(upd).eq('patente', payload.patente);
+                }
+            }
+        }
+        if (err) { setError('Error: ' + err.message); return; }
+        setExito('Service guardado'); setTimeout(() => setExito(''), 3000);
+        setModalService(false); setEditandoS(null); setFormService(SERVICE_VACIO);
+        cargarTodo();
+    }
+
+    async function eliminarVehiculo(id) {
+        if (!confirm('¿Eliminar este vehículo y todos sus services?')) return;
+        const v = vehiculos.find(v => v.id === id);
+        if (v) await sb.from('services').delete().eq('patente', v.patente);
+        await sb.from('vehiculos_service').delete().eq('id', id);
+        cargarTodo();
+    }
+
+    async function eliminarService(id) {
+        if (!confirm('¿Eliminar este service?')) return;
+        await sb.from('services').delete().eq('id', id);
+        cargarTodo();
+    }
+
+    function abrirEditarVehiculo(v) {
+        const f = {};
+        Object.keys(VEHICULO_VACIO).forEach(k => { f[k] = v[k] != null ? String(v[k]) : ''; });
+        setFormVehiculo(f); setEditandoV(v.id); setModalVehiculo(true);
+    }
+
+    function abrirEditarService(s) {
+        const f = {};
+        Object.keys(SERVICE_VACIO).forEach(k => { f[k] = s[k] != null ? String(s[k]) : ''; });
+        setFormService(f); setEditandoS(s.id); setModalService(true);
+    }
+
+    function abrirNuevoService(patente = '') {
+        setFormService({ ...SERVICE_VACIO, patente });
+        setEditandoS(null); setModalService(true);
+    }
+
+    // Filtros
+    const servicesFiltrados = services.filter(s => {
+        const matchP = filtroPatente === '' || s.patente === filtroPatente;
+        const matchT = filtroTipo === '' || s.tipo === filtroTipo;
+        return matchP && matchT;
+    });
+
+    const tiposService = [...new Set(services.map(s => s.tipo).filter(Boolean))];
+
+    // Alertas: vehículos con service próximo
+    const alertas = vehiculos.filter(v => {
+        if (!v.proximo_service_km && !v.km_actual) return false;
+        const diff = (v.proximo_service_km || 0) - (v.km_actual || 0);
+        return diff <= 2000;
+    });
+
+    return (
+        <div className="min-h-screen p-4 md:p-6">
+
+            {/* Header */}
+            <div className="flex items-start justify-between mb-6 flex-wrap gap-3">
+                <div>
+                    <a href="menu.html" className="text-slate-400 hover:text-white text-sm mb-2 inline-block transition-colors">← Menú principal</a>
+                    <h1 style={{fontFamily:"'Barlow Condensed',sans-serif", fontSize:32, fontWeight:800, textTransform:'uppercase', color:'#22c55e'}}>
+                        🔧 Control de Service
+                    </h1>
+                    <p className="text-slate-400 text-sm">{vehiculos.length} vehículos · {services.length} services registrados</p>
+                </div>
+            </div>
+
+            {/* Alertas */}
+            {alertas.length > 0 && (
+                <div className="mb-5 p-4 rounded-xl flex flex-wrap gap-3 items-start"
+                    style={{background:'rgba(239,68,68,0.1)', border:'1px solid rgba(239,68,68,0.3)'}}>
+                    <span className="text-red-400 font-bold text-sm">⚠ SERVICE PRÓXIMO:</span>
+                    {alertas.map(v => (
+                        <span key={v.id} className="badge-rojo">
+                            {v.patente} — quedan {((v.proximo_service_km||0)-(v.km_actual||0)).toLocaleString()} km
+                        </span>
+                    ))}
+                </div>
+            )}
+
+            {exito && <div className="mb-4 p-3 rounded-lg text-sm" style={{background:'rgba(34,197,94,0.15)', color:'#86efac', border:'1px solid rgba(34,197,94,0.3)'}}>{exito}</div>}
+
+            {/* Pestañas */}
+            <div className="flex gap-2 mb-6">
+                {[
+                    { id:'vehiculos', label:'🚛 Vehículos' },
+                    { id:'services',  label:'🔧 Historial de Services' },
+                ].map(t => (
+                    <button key={t.id} onClick={() => setPestana(t.id)}
+                        className="tab-btn px-5 py-2 rounded-lg font-semibold text-sm"
+                        style={{
+                            background: pestana === t.id ? '#22c55e' : '#1a2234',
+                            color: pestana === t.id ? '#000' : '#94a3b8',
+                            border: '1px solid ' + (pestana === t.id ? '#22c55e' : '#1f2d45')
+                        }}>
+                        {t.label}
+                    </button>
+                ))}
+            </div>
+
+            {/* ======= PESTAÑA VEHÍCULOS ======= */}
+            {pestana === 'vehiculos' && (
+                <div>
+                    <div className="flex justify-end mb-4">
+                        <button onClick={() => { setFormVehiculo(VEHICULO_VACIO); setEditandoV(null); setModalVehiculo(true); }}
+                            className="px-5 py-2 rounded-lg font-semibold text-sm text-black"
+                            style={{background:'#22c55e'}}>
+                            + Agregar Vehículo
+                        </button>
+                    </div>
+
+                    {cargando ? <p className="text-center text-slate-400 py-12">Cargando...</p> :
+                    vehiculos.length === 0 ? <p className="text-center text-slate-500 py-12">No hay vehículos registrados</p> : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                            {vehiculos.map(v => (
+                                <div key={v.id} className="rounded-xl p-5"
+                                    style={{background:'#111827', border:'1px solid #1f2d45'}}>
+                                    {/* Header tarjeta */}
+                                    <div className="flex justify-between items-start mb-3">
+                                        <div>
+                                            <span style={{fontFamily:"'Barlow Condensed',sans-serif", fontSize:22, fontWeight:800, color:'#22c55e'}}>{v.patente}</span>
+                                            <p className="text-white font-semibold">{v.marca} {v.modelo} {v.anio ? `(${v.anio})` : ''}</p>
+                                            {v.color && <p className="text-slate-400 text-xs">{v.color}</p>}
+                                        </div>
+                                        <BadgeKm kmActual={v.km_actual} kmProximo={v.proximo_service_km} />
+                                    </div>
+
+                                    {/* Datos técnicos */}
+                                    <div className="grid grid-cols-2 gap-2 text-xs mb-3">
+                                        {[
+                                            ['KM actual', v.km_actual ? v.km_actual.toLocaleString() + ' km' : '—'],
+                                            ['Próx. service', v.proximo_service_km ? v.proximo_service_km.toLocaleString() + ' km' : '—'],
+                                            ['Chasis', v.n_chasis || '—'],
+                                            ['Motor', v.n_motor || '—'],
+                                            ['Compra', v.fecha_compra || '—'],
+                                        ].map(([l,val]) => (
+                                            <div key={l}>
+                                                <span className="text-slate-500">{l}: </span>
+                                                <span className="text-slate-300">{val}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {v.observaciones && (
+                                        <p className="text-slate-500 text-xs mb-3 italic">{v.observaciones}</p>
+                                    )}
+
+                                    {/* Último service */}
+                                    {(() => {
+                                        const ultS = services.filter(s => s.patente === v.patente).sort((a,b) => new Date(b.fecha) - new Date(a.fecha))[0];
+                                        return ultS ? (
+                                            <div className="text-xs p-2 rounded-lg mb-3" style={{background:'#0f172a'}}>
+                                                <span className="text-slate-400">Último service: </span>
+                                                <span className="text-slate-300">{ultS.fecha} — {ultS.tipo}</span>
+                                                {ultS.taller && <span className="text-slate-500"> · {ultS.taller}</span>}
+                                            </div>
+                                        ) : null;
+                                    })()}
+
+                                    {/* Acciones */}
+                                    <div className="flex gap-2">
+                                        <button onClick={() => abrirNuevoService(v.patente)}
+                                            className="flex-1 py-1.5 rounded-lg text-xs font-semibold text-black"
+                                            style={{background:'#22c55e'}}>
+                                            + Nuevo Service
+                                        </button>
+                                        <button onClick={() => abrirEditarVehiculo(v)}
+                                            className="px-3 py-1.5 rounded-lg text-xs font-semibold"
+                                            style={{background:'#1e3a5f', color:'#60a5fa', border:'1px solid #1e40af'}}>
+                                            Editar
+                                        </button>
+                                        <button onClick={() => eliminarVehiculo(v.id)}
+                                            className="px-3 py-1.5 rounded-lg text-xs font-semibold"
+                                            style={{background:'#3b1f1f', color:'#f87171', border:'1px solid #7f1d1d'}}>
+                                            ✕
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* ======= PESTAÑA SERVICES ======= */}
+            {pestana === 'services' && (
+                <div>
+                    {/* Filtros */}
+                    <div className="flex flex-wrap gap-3 mb-4 items-center justify-between">
+                        <div className="flex flex-wrap gap-2">
+                            <select value={filtroPatente} onChange={e => setFiltroPatente(e.target.value)} style={{width:'auto', minWidth:150}}>
+                                <option value="">Todos los vehículos</option>
+                                {vehiculos.map(v => <option key={v.patente} value={v.patente}>{v.patente} — {v.marca} {v.modelo}</option>)}
+                            </select>
+                            <select value={filtroTipo} onChange={e => setFiltroTipo(e.target.value)} style={{width:'auto', minWidth:140}}>
+                                <option value="">Todos los tipos</option>
+                                {tiposService.map(t => <option key={t} value={t}>{t}</option>)}
+                            </select>
+                        </div>
+                        <button onClick={() => abrirNuevoService()}
+                            className="px-5 py-2 rounded-lg font-semibold text-sm text-black"
+                            style={{background:'#22c55e'}}>
+                            + Registrar Service
+                        </button>
+                    </div>
+
+                    {cargando ? <p className="text-center text-slate-400 py-12">Cargando...</p> :
+                    servicesFiltrados.length === 0 ? <p className="text-center text-slate-500 py-12">No hay services registrados</p> : (
+                        <div className="overflow-x-auto rounded-xl" style={{border:'1px solid #1f2d45'}}>
+                            <table className="w-full text-sm" style={{borderCollapse:'collapse'}}>
+                                <thead>
+                                    <tr style={{background:'#111827', borderBottom:'2px solid #1f2d45'}}>
+                                        {['Fecha','Patente','KM','Tipo','Detalle','Taller','Costo','Próx. KM','Próx. Fecha','Acciones'].map(h => (
+                                            <th key={h} className="text-left px-4 py-3 text-slate-400 font-semibold whitespace-nowrap text-xs uppercase">{h}</th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {servicesFiltrados.map((s, i) => {
+                                        const v = vehiculos.find(v => v.patente === s.patente);
+                                        return (
+                                            <tr key={s.id} style={{background: i%2===0?'#111827':'#0f172a', borderBottom:'1px solid #1f2d45'}}>
+                                                <td className="px-4 py-3 text-slate-300 whitespace-nowrap">{s.fecha}</td>
+                                                <td className="px-4 py-3 whitespace-nowrap font-bold" style={{color:'#22c55e'}}>{s.patente}</td>
+                                                <td className="px-4 py-3 text-slate-300 whitespace-nowrap">{s.km ? s.km.toLocaleString() : '—'}</td>
+                                                <td className="px-4 py-3 whitespace-nowrap">
+                                                    <span className="badge-azul">{s.tipo || '—'}</span>
+                                                </td>
+                                                <td className="px-4 py-3 text-slate-300" style={{maxWidth:200}}>{s.detalle || '—'}</td>
+                                                <td className="px-4 py-3 text-slate-300 whitespace-nowrap">{s.taller || '—'}</td>
+                                                <td className="px-4 py-3 text-slate-300 whitespace-nowrap">
+                                                    {s.costo ? '$' + Number(s.costo).toLocaleString() : '—'}
+                                                </td>
+                                                <td className="px-4 py-3 whitespace-nowrap">
+                                                    {s.proximo_service_km ? (
+                                                        <BadgeKm kmActual={v?.km_actual} kmProximo={s.proximo_service_km} />
+                                                    ) : '—'}
+                                                </td>
+                                                <td className="px-4 py-3 whitespace-nowrap">
+                                                    {s.proxima_fecha ? <BadgeFecha fecha={s.proxima_fecha} /> : '—'}
+                                                </td>
+                                                <td className="px-4 py-3 whitespace-nowrap">
+                                                    <div className="flex gap-2">
+                                                        <button onClick={() => abrirEditarService(s)}
+                                                            className="px-3 py-1 rounded text-xs font-semibold"
+                                                            style={{background:'#1e3a5f', color:'#60a5fa', border:'1px solid #1e40af'}}>
+                                                            Editar
+                                                        </button>
+                                                        <button onClick={() => eliminarService(s.id)}
+                                                            className="px-3 py-1 rounded text-xs font-semibold"
+                                                            style={{background:'#3b1f1f', color:'#f87171', border:'1px solid #7f1d1d'}}>
+                                                            ✕
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* ======= MODAL VEHÍCULO ======= */}
+            {modalVehiculo && (
+                <div className="fixed inset-0 flex items-center justify-center p-4 z-50" style={{background:'rgba(0,0,0,0.85)'}}>
+                    <div className="w-full max-w-xl rounded-2xl p-6 overflow-y-auto" style={{background:'#111827', border:'1px solid #1f2d45', maxHeight:'90vh'}}>
+                        <div className="flex justify-between items-center mb-5">
+                            <h2 style={{fontFamily:"'Barlow Condensed',sans-serif", fontSize:24, fontWeight:700, textTransform:'uppercase', color:'#22c55e'}}>
+                                {editandoV ? 'Editar Vehículo' : 'Nuevo Vehículo'}
+                            </h2>
+                            <button onClick={() => setModalVehiculo(false)} className="text-slate-400 hover:text-white text-2xl">×</button>
+                        </div>
+                        {error && <div className="mb-4 p-3 rounded-lg text-sm" style={{background:'#3b1f1f', color:'#f87171'}}>{error}</div>}
+
+                        <div className="grid grid-cols-2 gap-3 mb-4">
+                            {[
+                                {n:'patente',  l:'Patente *', p:'AE767QC'},
+                                {n:'marca',    l:'Marca',     p:'Mercedes / Ford'},
+                                {n:'modelo',   l:'Modelo',    p:'Sprinter'},
+                                {n:'anio',     l:'Año',       p:'2020', t:'number'},
+                                {n:'color',    l:'Color',     p:'Blanco'},
+                                {n:'n_chasis', l:'N° Chasis', p:''},
+                                {n:'n_motor',  l:'N° Motor',  p:''},
+                                {n:'fecha_compra', l:'Fecha Compra', t:'date'},
+                                {n:'km_actual',       l:'KM Actual',       p:'0', t:'number'},
+                                {n:'proximo_service_km', l:'Próx. Service KM', p:'0', t:'number'},
+                            ].map(f => (
+                                <div key={f.n}>
+                                    <label className="text-slate-400 text-xs block mb-1">{f.l}</label>
+                                    <input type={f.t||'text'} name={f.n} value={formVehiculo[f.n]}
+                                        onChange={e => setFormVehiculo({...formVehiculo, [e.target.name]:e.target.value})}
+                                        placeholder={f.p||''} />
+                                </div>
+                            ))}
+                        </div>
+                        <div className="mb-4">
+                            <label className="text-slate-400 text-xs block mb-1">Observaciones</label>
+                            <textarea name="observaciones" rows={2} value={formVehiculo.observaciones}
+                                onChange={e => setFormVehiculo({...formVehiculo, observaciones:e.target.value})}
+                                style={{resize:'none'}} />
+                        </div>
+                        <div className="flex gap-3 justify-end">
+                            <button onClick={() => setModalVehiculo(false)}
+                                className="px-5 py-2 rounded-lg text-sm font-semibold"
+                                style={{background:'#1a2234', color:'#94a3b8', border:'1px solid #1f2d45'}}>
+                                Cancelar
+                            </button>
+                            <button onClick={guardarVehiculo}
+                                className="px-5 py-2 rounded-lg text-sm font-semibold text-black"
+                                style={{background:'#22c55e'}}>
+                                {editandoV ? 'Guardar cambios' : 'Agregar vehículo'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ======= MODAL SERVICE ======= */}
+            {modalService && (
+                <div className="fixed inset-0 flex items-center justify-center p-4 z-50" style={{background:'rgba(0,0,0,0.85)'}}>
+                    <div className="w-full max-w-xl rounded-2xl p-6 overflow-y-auto" style={{background:'#111827', border:'1px solid #1f2d45', maxHeight:'90vh'}}>
+                        <div className="flex justify-between items-center mb-5">
+                            <h2 style={{fontFamily:"'Barlow Condensed',sans-serif", fontSize:24, fontWeight:700, textTransform:'uppercase', color:'#22c55e'}}>
+                                {editandoS ? 'Editar Service' : 'Nuevo Service'}
+                            </h2>
+                            <button onClick={() => setModalService(false)} className="text-slate-400 hover:text-white text-2xl">×</button>
+                        </div>
+                        {error && <div className="mb-4 p-3 rounded-lg text-sm" style={{background:'#3b1f1f', color:'#f87171'}}>{error}</div>}
+
+                        <div className="grid grid-cols-2 gap-3 mb-4">
+                            <div>
+                                <label className="text-slate-400 text-xs block mb-1">Patente *</label>
+                                <select name="patente" value={formService.patente}
+                                    onChange={e => setFormService({...formService, patente:e.target.value})}>
+                                    <option value="">Seleccionar...</option>
+                                    {vehiculos.map(v => (
+                                        <option key={v.patente} value={v.patente}>{v.patente} — {v.marca} {v.modelo}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="text-slate-400 text-xs block mb-1">Fecha *</label>
+                                <input type="date" name="fecha" value={formService.fecha}
+                                    onChange={e => setFormService({...formService, fecha:e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="text-slate-400 text-xs block mb-1">Kilometraje</label>
+                                <input type="number" name="km" value={formService.km} placeholder="0"
+                                    onChange={e => setFormService({...formService, km:e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="text-slate-400 text-xs block mb-1">Tipo</label>
+                                <select name="tipo" value={formService.tipo}
+                                    onChange={e => setFormService({...formService, tipo:e.target.value})}>
+                                    <option value="Service">Service</option>
+                                    <option value="Reparación">Reparación</option>
+                                    <option value="Preventivo">Preventivo</option>
+                                    <option value="Correctivo">Correctivo</option>
+                                    <option value="Neumáticos">Neumáticos</option>
+                                    <option value="Frenos">Frenos</option>
+                                    <option value="Eléctrico">Eléctrico</option>
+                                    <option value="Otro">Otro</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="text-slate-400 text-xs block mb-1">Taller / Mecánico</label>
+                                <input type="text" name="taller" value={formService.taller} placeholder="Nombre del taller"
+                                    onChange={e => setFormService({...formService, taller:e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="text-slate-400 text-xs block mb-1">Costo ($)</label>
+                                <input type="number" name="costo" value={formService.costo} placeholder="0"
+                                    onChange={e => setFormService({...formService, costo:e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="text-slate-400 text-xs block mb-1">Próximo Service KM</label>
+                                <input type="number" name="proximo_service_km" value={formService.proximo_service_km} placeholder="0"
+                                    onChange={e => setFormService({...formService, proximo_service_km:e.target.value})} />
+                            </div>
+                            <div>
+                                <label className="text-slate-400 text-xs block mb-1">Próxima Fecha Recomendada</label>
+                                <input type="date" name="proxima_fecha" value={formService.proxima_fecha}
+                                    onChange={e => setFormService({...formService, proxima_fecha:e.target.value})} />
+                            </div>
+                        </div>
+                        <div className="mb-3">
+                            <label className="text-slate-400 text-xs block mb-1">Detalle del Trabajo</label>
+                            <textarea name="detalle" rows={2} value={formService.detalle} placeholder="Descripción del trabajo realizado..."
+                                onChange={e => setFormService({...formService, detalle:e.target.value})}
+                                style={{resize:'none'}} />
+                        </div>
+                        <div className="mb-4">
+                            <label className="text-slate-400 text-xs block mb-1">Observaciones</label>
+                            <textarea name="observaciones" rows={2} value={formService.observaciones}
+                                onChange={e => setFormService({...formService, observaciones:e.target.value})}
+                                style={{resize:'none'}} />
+                        </div>
+                        <div className="flex gap-3 justify-end">
+                            <button onClick={() => setModalService(false)}
+                                className="px-5 py-2 rounded-lg text-sm font-semibold"
+                                style={{background:'#1a2234', color:'#94a3b8', border:'1px solid #1f2d45'}}>
+                                Cancelar
+                            </button>
+                            <button onClick={guardarService}
+                                className="px-5 py-2 rounded-lg text-sm font-semibold text-black"
+                                style={{background:'#22c55e'}}>
+                                {editandoS ? 'Guardar cambios' : 'Registrar service'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
 }
 
-function mErr(elId,txt){ const el=document.getElementById(elId); el.textContent=txt; el.style.display='block'; }
-
-cargar();
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
 </script>
 </body>
 </html>
